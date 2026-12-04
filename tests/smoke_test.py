@@ -1,6 +1,6 @@
-"""End-to-end smoke test on synthetic images: grid, SAM, LaMa, finalize (and SDXL with --sdxl).
+"""End-to-end smoke test on synthetic images: grid, SAM, LaMa, finalize (+ SDXL, SAM 3 on demand).
 
-usage: python tests/smoke_test.py [--home DIR] [--sdxl]
+usage: python tests/smoke_test.py [--home DIR] [--sdxl] [--sam3]
 
 Runs every script with the installed environment's Python (from install.py), exactly as the
 skill does, and checks the results numerically. Needs a lite install at least
@@ -20,6 +20,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--home", type=Path,
                 default=Path(os.environ.get("PHOTO_RETOUCH_HOME", Path.home() / ".cache/photo-retouch")))
 ap.add_argument("--sdxl", action="store_true", help="also run one SDXL generation (needs a full install)")
+ap.add_argument("--sam3", action="store_true", help="also select by text with SAM 3 (install.py --sam3)")
 a = ap.parse_args()
 home = a.home.expanduser().resolve()
 py = home / "env" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
@@ -68,6 +69,7 @@ if what == "make":
     sideways.save(f"{d}/rotated.jpg", quality=95, icc_profile=srgb, exif=ex.tobytes())
     json.dump({"target": {"box": [560, 310, 840, 590], "pos": [[700, 450]]}, "dilate": 15, "close": 0},
               open(f"{d}/spec.json", "w"))
+    json.dump({"target": {"text": "red circle"}, "dilate": 15, "close": 0}, open(f"{d}/spec3.json", "w"))
 elif what == "mask":
     m = cv2.imread(f"{d}/mask.png", 0) > 0
     gt = np.zeros_like(m); cv2.circle(gt.view(np.uint8), (700, 450), 120, 1, -1); gt = gt.astype(bool)
@@ -110,6 +112,13 @@ with tempfile.TemporaryDirectory() as d:
     r = p("mask")
     check("SAM selects the object", r["covers_object"] > 0.95, f"(covers {r['covers_object']:.1%})")
     check("SAM mask stays tight", r["outside_extra"] < 0.6, f"(extra {r['outside_extra']:.1%})")
+
+    if a.sam3:
+        Path(d, "sam3").mkdir()
+        run(SCRIPTS / "segment.py", f"{d}/photo.png", f"{d}/spec3.json", f"{d}/sam3")
+        r = json.loads(run(probe, f"{d}/sam3", "mask").splitlines()[-1])
+        check("SAM 3 selects the object from text", r["covers_object"] > 0.95, f"(covers {r['covers_object']:.1%})")
+        check("SAM 3 mask stays tight", r["outside_extra"] < 0.6, f"(extra {r['outside_extra']:.1%})")
 
     run(SCRIPTS / "lama.py", f"{d}/photo.png", f"{d}/mask.png", d, 0.5)
     r = p("lama")

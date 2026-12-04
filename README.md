@@ -42,6 +42,7 @@ The images are reduced to 1200 px and stripped of metadata.
 | Step | Model | Role |
 |---|---|---|
 | Select | [Segment Anything](https://github.com/facebookresearch/segment-anything) (Meta) | Precise outline of the person or object from a box and a few points |
+| Select by description (optional) | [SAM 3](https://huggingface.co/facebook/sam3) (Meta) | "the woman's shadow", "the birds": every matching instance, from text |
 | Erase | [LaMa](https://github.com/advimman/lama) | Fills the hole with a coherent but smooth background |
 | Generate | [SDXL Inpainting](https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1) | Paints real texture and detail from a text description |
 | Finalize | Pillow + LittleCMS | Restores the original ICC profile, 16-bit depth and metadata; untouched pixels stay identical |
@@ -89,6 +90,7 @@ python3 install.py --check      # what is installed, what your hardware can do
 python3 install.py              # full: ~10 GB
 python3 install.py --lite       # without SDXL: ~3.5 GB, small removals only
 python3 install.py --sam vit_b  # lighter selection model (0.4 GB instead of 2.6 GB)
+python3 install.py --sam3       # add SAM 3 (3.4 GB): select by description, see below
 ```
 
 Everything goes in `~/.cache/photo-retouch` (change it with `--home DIR` and the
@@ -100,6 +102,12 @@ index URL from the selector on [pytorch.org](https://pytorch.org/get-started/loc
 `python install.py --torch-index https://download.pytorch.org/whl/cuXXX`. On Linux the default
 PyTorch already includes CUDA.
 
+**SAM 3 (optional):** Meta distributes its weights after you accept their conditions. Open
+[huggingface.co/facebook/sam3](https://huggingface.co/facebook/sam3) with a Hugging Face
+account, accept the terms, log in on your computer with `hf auth login` (or set `HF_TOKEN`),
+then run `install.py --sam3`. Your token is only sent to huggingface.co. Without SAM 3, Claude
+selects with a box and points, as before.
+
 ### What the installer downloads
 
 Only from the official sources, each verified before use:
@@ -108,6 +116,7 @@ Only from the official sources, each verified before use:
 |---|---|---|---|
 | `sam_vit_h.pth` | dl.fbaipublicfiles.com (Meta) | 2.6 GB | SHA-256 |
 | `sam_vit_b.pth` (optional) | dl.fbaipublicfiles.com (Meta) | 0.4 GB | SHA-256 |
+| SAM 3 (optional, `--sam3`) | huggingface.co/facebook/sam3 | 3.4 GB | pinned to commit `3c879f3`, SHA-256 |
 | `big-lama.pt` | github.com/Sanster/models (IOPaint) | 0.2 GB | SHA-256 |
 | SDXL inpainting fp16 | huggingface.co | 6.5 GB | pinned to commit `115134f` |
 | Python packages | PyPI | 1-5 GB (Linux torch includes CUDA) | versions pinned in `requirements.txt` |

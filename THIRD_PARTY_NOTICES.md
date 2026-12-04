@@ -6,6 +6,7 @@ their official sources; each keeps its own licence, which you accept by installi
 | Component | Author | Licence | Link |
 |---|---|---|---|
 | Segment Anything (code and ViT-H / ViT-B weights) | Meta AI | Apache 2.0 | https://github.com/facebookresearch/segment-anything |
+| SAM 3 (optional, `--sam3`) | Meta AI | SAM License (use, modification and redistribution allowed; trade-control and military-use restrictions) | https://huggingface.co/facebook/sam3 |
 | LaMa (big-lama weights) | Samsung AI Center (Suvorov et al., 2021) | Apache 2.0 | https://github.com/advimman/lama |
 | IOPaint (hosts the big-lama TorchScript weights; LaMa pre/post-processing follows its code) | Sanster | Apache 2.0 | https://github.com/Sanster/IOPaint |
 | SDXL Inpainting 0.1 | Hugging Face Diffusers team, based on Stability AI's SDXL 1.0 | CreativeML Open RAIL++-M | https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1 |
