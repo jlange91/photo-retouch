@@ -21,6 +21,9 @@ Scripts are in `scripts/` next to this file. Models and the Python environment l
    - `python3 install.py`: full (~10 GB): all cases below.
    - `python3 install.py --lite`: no SDXL (~3.5 GB): small removals only.
    - add `--sam vit_b` for a lighter, slightly less precise selection model (saves 2.2 GB).
+   - add `--sam3` (3.4 GB, optional) to select by description. Its weights are gated: the user
+     must accept Meta's conditions on https://huggingface.co/facebook/sam3 and run
+     `hf auth login` first. Offer it, never require it: everything works without it.
    Recommend `--lite` if `--check` reports `cpu only` or less than 16 GB of RAM: SDXL would take
    many minutes per image there.
 3. Run every script with the environment's Python and `-I`:
@@ -53,6 +56,12 @@ original there, and never modify the original file.
 2. **Locate** in real pixels: `grid.py <photo> grid.jpg x0 y0 x1 y1 [step]`, then look at the
    image. Screenshots pasted by the user are downscaled: always convert to full-size coordinates.
 3. **Mask**:
+   - Describable target, if `--check` shows `sam3: OK`: give `segment.py` a text entry,
+     `{"target": [{"text": "the man on the left"}, {"text": "his shadow"}]}`. It selects every
+     matching instance (all the birds, all the cables): add `"box"` to keep only the instances
+     centred in it, lower `"threshold"` (default 0.4) if nothing is found. Shadows, flocks and
+     scattered small objects are where it beats box + points. Thin wires come out too thick:
+     draw those by hand. Text and box/point entries can be mixed in one spec.
    - Person/object: `segment.py <photo> spec.json <folder>` with a box + positive points on
      the target, negative points on its neighbours, and a `protect` entry for every adjacent
      person who must not be touched. Look at `mask_preview.jpg` (target red, protected blue)

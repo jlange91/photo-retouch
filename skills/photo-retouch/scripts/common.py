@@ -5,6 +5,9 @@ Models live outside the skill, in PHOTO_RETOUCH_HOME (default: ~/.cache/photo-re
   models/sam_vit_h.pth | sam_vit_b.pth  Segment Anything checkpoints
   models/torch/hub/checkpoints/big-lama.pt
   models/hf/                            Hugging Face cache holding SDXL inpainting
+  models/sam3/                          SAM 3 (optional, text prompts), from install.py --sam3
+
+PHOTO_RETOUCH_DEVICE=cpu|mps|cuda forces a device (for testing).
 """
 import os
 from pathlib import Path
@@ -14,12 +17,15 @@ MODELS = HOME / "models"
 
 SDXL_REPO = "diffusers/stable-diffusion-xl-1.0-inpainting-0.1"
 SDXL_REVISION = "115134f363124c53c7d878647567d04daf26e41e"
+SAM3_DIR = MODELS / "sam3"
 
 
 def device():
     """Best available torch device: CUDA (Nvidia), then MPS (Apple Silicon), then CPU."""
     import torch
 
+    if os.environ.get("PHOTO_RETOUCH_DEVICE"):
+        return os.environ["PHOTO_RETOUCH_DEVICE"]
     if torch.cuda.is_available():
         return "cuda"
     if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
