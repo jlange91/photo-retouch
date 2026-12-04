@@ -141,13 +141,23 @@ def make_env(home, torch_index=None):
                 sys.exit("Python 3.10-3.12 is needed (or install uv: https://docs.astral.sh/uv/).")
             subprocess.run([sys.executable, "-m", "venv", str(home / "env")], check=True)
     print(f"installing Python packages (~{ENV_GB:.0f} GB, a few minutes)...", flush=True)
+    pip = [uv, "pip"] if uv else [str(py), "-m", "pip"]
+    target = ["--python", str(py)] if uv else []
     if torch_index:  # e.g. a CUDA build for Windows, from the selector on pytorch.org
-        pip = [uv, "pip", "install", "--python", str(py)] if uv else [str(py), "-m", "pip", "install"]
-        subprocess.run(pip + ["torch", "torchvision", "--index-url", torch_index], check=True)
-    if uv:
-        subprocess.run([uv, "pip", "install", "--python", str(py), "-r", req], check=True)
-    else:
-        subprocess.run([str(py), "-m", "pip", "install", "-r", req], check=True)
+        subprocess.run(pip + ["install", *target, "torch", "torchvision", "--index-url", torch_index], check=True)
+    subprocess.run(pip + ["install", *target, "-r", req], check=True)
+    # iopaint pulls opencv-python, which needs the system libGL: missing on servers, containers
+    # and WSL. The headless build is the same OpenCV without the GUI, which the scripts never use.
+    probe = ("import importlib.metadata as m\n"
+             "try: print(m.version('opencv-python'))\n"
+             "except m.PackageNotFoundError: print('')")
+    gui = subprocess.run([str(py), "-I", "-c", probe], capture_output=True, text=True).stdout.strip()
+    if gui:
+        print(f"switching opencv-python {gui} to the headless build...", flush=True)
+        subprocess.run(pip + ["uninstall", *target, *([] if uv else ["-y"]), "opencv-python"], check=True)
+        # Reinstall: both packages ship the same cv2 folder, which the uninstall just removed.
+        subprocess.run(pip + ["install", *target, "--reinstall" if uv else "--force-reinstall",
+                              "--no-deps", f"opencv-python-headless=={gui}"], check=True)
 
 
 def get_sdxl(home):

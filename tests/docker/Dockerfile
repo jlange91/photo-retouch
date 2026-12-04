@@ -8,5 +8,6 @@ USER tester
 WORKDIR /home/tester/photo-retouch
 COPY --chown=tester . .
 RUN python3 skills/photo-retouch/install.py --check; test $? -eq 1
-RUN python3 skills/photo-retouch/install.py --lite --sam vit_b
+# CPU build of torch: the default Linux wheel bundles CUDA (~10 GB) that a container cannot use.
+RUN python3 skills/photo-retouch/install.py --lite --sam vit_b --torch-index https://download.pytorch.org/whl/cpu
 CMD ["python3", "tests/smoke_test.py"]
