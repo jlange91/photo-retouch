@@ -103,8 +103,11 @@ with tempfile.TemporaryDirectory() as d:
         return json.loads(run(probe, d, what).splitlines()[-1]) if what != "make" else run(probe, d, what)
 
     p("make")
-    print(subprocess.run([sys.executable, str(ROOT / "install.py"), "--check", "--home", str(home)],
-                         capture_output=True, text=True).stdout)
+    chk = subprocess.run([sys.executable, str(ROOT / "install.py"), "--check", "--home", str(home)],
+                         capture_output=True, text=True).stdout
+    print(chk)
+    check("--check recommends an install for this machine",
+          "recommended for this machine" in chk and "python3 install.py" in chk)
 
     run(SCRIPTS / "grid.py", f"{d}/photo.png", f"{d}/grid.jpg", 0, 0, 1200, 900, 100)
     check("grid image written", (Path(d) / "grid.jpg").stat().st_size > 10_000)

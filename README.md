@@ -65,18 +65,22 @@ comparison below) but is a 16 GB download and needs more memory: you choose at i
 
 ## Requirements
 
-| | Minimum | Comfortable |
-|---|---|---|
-| **Mac** | Apple Silicon (M1+) with 16 GB | M2 or newer, 16 GB+ |
-| **PC, Nvidia GPU** | 8 GB VRAM, 16 GB RAM | 12 GB+ VRAM, 32 GB RAM |
-| **PC, no GPU** | 16 GB RAM, `--lite` recommended | 32 GB RAM |
-| **Disk** | 4 GB (`--lite`) | 11 GB (full) |
+The installer picks the models to suit your machine: `install.py --check` prints the
+recommendation, and Claude asks you before downloading anything.
+
+| Machine | Recommended | Download | Selection | Generation |
+|---|---|---|---|---|
+| Mac with 24 GB+, or Nvidia 16 GB+ VRAM (or 12 GB+ with 32 GB RAM) | `--gen flux` | ~19 GB | SAM ViT-H | FLUX.2 [klein], ~30 s per variant |
+| Mac with 16 GB, or Nvidia 6-12 GB VRAM | defaults | ~11 GB | SAM ViT-H | SDXL, ~1 min per variant |
+| No GPU, or less than 16 GB of RAM | `--lite --sam vit_b` | ~3 GB | SAM ViT-B | none: LaMa removals only |
+
+Any of them can add `--sam3` (+3.4 GB) to select by description (see below).
 
 - With 6-8 GB of VRAM, SDXL automatically keeps parts of the model in RAM: it works, but slower.
-- Without a GPU, small removals (LaMa) work well; SDXL takes several minutes or more per variant,
-  FLUX.2 over ten minutes.
-- FLUX.2 [klein] needs about 16 GB of free memory while generating (a Mac with 24 GB or more, or an
-  Nvidia GPU with 12 GB+ VRAM; below 20 GB of VRAM it keeps parts of the model in RAM).
+- Without a GPU, small removals (LaMa) and SAM 3 work well; SDXL takes several minutes or more
+  per variant, FLUX.2 over ten minutes.
+- FLUX.2 [klein] needs about 16 GB of free memory while generating; below 20 GB of VRAM it keeps
+  parts of the model in RAM.
 - Intel Macs are not supported: PyTorch no longer publishes builds for them.
 - AMD and Intel GPUs are untested (the scripts fall back to the CPU).
 - Python 3.10-3.12, or [uv](https://docs.astral.sh/uv/) (recommended: it fetches Python 3.11 itself).
@@ -96,12 +100,13 @@ or manually: copy `skills/photo-retouch/` into `~/.claude/skills/`.
 before downloading anything). To do it yourself, from the skill folder:
 
 ```bash
-python3 install.py --check      # what is installed, what your hardware can do
-python3 install.py              # full: ~10 GB
-python3 install.py --gen flux   # FLUX.2 [klein] instead of SDXL: ~20 GB, better detail
-python3 install.py --lite       # no generator: ~3.5 GB, small removals only
-python3 install.py --sam vit_b  # lighter selection model (0.4 GB instead of 2.6 GB)
-python3 install.py --sam3       # add SAM 3 (3.4 GB): select by description, see below
+python3 install.py --check        # what is installed, and what to install on this machine
+python3 install.py --recommended  # install that recommendation
+python3 install.py                # SAM ViT-H + LaMa + SDXL: ~11 GB
+python3 install.py --gen flux     # FLUX.2 [klein] instead of SDXL: ~19 GB, better detail
+python3 install.py --lite         # no generator: ~3.5 GB, small removals only
+python3 install.py --sam vit_b    # lighter selection model (0.4 GB instead of 2.6 GB)
+python3 install.py --sam3         # add SAM 3 (3.4 GB): select by description, see below
 ```
 
 Everything goes in `~/.cache/photo-retouch` (change it with `--home DIR` and the

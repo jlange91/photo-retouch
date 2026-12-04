@@ -15,23 +15,42 @@ Scripts are in `scripts/` next to this file. Models and the Python environment l
 `PHOTO_RETOUCH_HOME` (default `~/.cache/photo-retouch`).
 
 1. Run `python3 install.py --check` (from this skill's directory). It downloads nothing and
-   reports the hardware, which models are installed, and `status:`.
-2. If the status is `not installed`, **ask the user before installing**: tell them the size and
-   what it enables, then run the command they choose:
-   - `python3 install.py`: full (~10 GB): all cases below.
-   - `python3 install.py --gen flux`: FLUX.2 [klein] 4B instead of SDXL (~20 GB): clearly better
-     detail and texture, 2x faster on a GPU, but needs ~16 GB of free memory while generating.
-   - `python3 install.py --lite`: no generator (~3.5 GB): small removals only.
-   - add `--sam vit_b` for a lighter, slightly less precise selection model (saves 2.2 GB).
-   - add `--sam3` (3.4 GB, optional) to select by description. Its weights are gated: the user
+   reports the hardware, which models are installed, `status:`, and **what to install for this
+   machine** (`recommended for this machine: ...`).
+2. If the status is `not installed`, or a model that would clearly help the current request is
+   missing (see "Choose the models"), **ask the user before installing anything**. Show the
+   recommended command with its size and what it enables, the lighter alternative if there is
+   one, and SAM 3 as an option; then run the command they choose. The options:
+   - `python3 install.py --recommended`: what `--check` recommends.
+   - `python3 install.py`: SAM ViT-H + LaMa + SDXL (~11 GB).
+   - `python3 install.py --gen flux`: FLUX.2 [klein] 4B instead of SDXL (~19 GB): clearly better
+     detail and texture, 2x faster, but needs ~16 GB of free memory while generating
+     (Mac with 24 GB+, or Nvidia 16 GB+ VRAM, or 12 GB+ with 32 GB RAM).
+   - `python3 install.py --lite --sam vit_b`: no generator (~3 GB): removals with LaMa only. The
+     right choice without a GPU or under 16 GB of RAM, where generation takes many minutes.
+   - add `--sam3` (+3.4 GB, optional) to select by description. Its weights are gated: the user
      must accept Meta's conditions on https://huggingface.co/facebook/sam3 and run
      `hf auth login` first. Offer it, never require it: everything works without it.
-   Recommend `--lite` if `--check` reports `cpu only` or less than 16 GB of RAM: generation would
-   take many minutes per image there.
+   Installing again with other options adds to what is there; nothing is downloaded twice.
 3. Run every script with the environment's Python and `-I`:
    `<PHOTO_RETOUCH_HOME>/env/bin/python -I scripts/<script>.py ...`
    (Windows: `<PHOTO_RETOUCH_HOME>\env\Scripts\python.exe`).
    Each script documents its parameters in its docstring: read it before first use.
+
+## Choose the models
+
+Use the best model **installed** for each step (`install.py --check` lists them):
+
+| Step | Best | Fallback |
+|---|---|---|
+| Select a target you can name ("her shadow", "the birds", "the man on the left") | SAM 3: `{"text": ...}` in the spec | SAM 1: box + points |
+| Select a target that is hard to name, or a thin wire | SAM 1: box + points, or a drawn polygon | |
+| Erase on a simple background (sky, sand, water, wall) | LaMa | |
+| Recreate detail: clothing, a textured background behind a person | `generate.py` (picks FLUX.2 if installed) | SDXL (`generate.py` falls back to it) |
+
+If the request would clearly gain from a model that is not installed and that the machine can
+run (`--check` recommends it), say so once, with its size, and carry on with what is installed
+unless the user wants to install it. Never download without their consent.
 
 ## Choose the tool
 
