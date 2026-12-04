@@ -21,3 +21,14 @@ forbids certain uses (among others: violating laws, harming minors, generating f
 information to harm others, defamation, harassment, impersonation without consent, discrimination).
 These restrictions apply to anyone using this skill with SDXL. Full text:
 https://github.com/Stability-AI/generative-models/blob/main/model_licenses/LICENSE-SDXL1.0
+
+## Example photos (`docs/images/`)
+
+The before/after examples in the README are edited from photos released under CC0 (public
+domain dedication). Credit is given as a courtesy.
+
+| File | Author | Source |
+|---|---|---|
+| `remove-person-*.jpg` | Nadia Jamnik | https://commons.wikimedia.org/wiki/File:Woman_walking_on_a_sand_beach_(Unsplash).jpg |
+| `erase-distraction-*.jpg` | Tomas Salas | https://commons.wikimedia.org/wiki/File:Man_looking_at_the_boat_(Unsplash).jpg |
+| `fix-clothing-*.jpg` | William Stitt | https://commons.wikimedia.org/wiki/File:Man_in_shirt_posing_(Unsplash).jpg |

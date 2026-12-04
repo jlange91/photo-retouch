@@ -16,6 +16,27 @@ Ask Claude things like:
 Claude selects the area, erases or regenerates it, shows you several variants, and then
 writes a final file with the **same colour profile, bit depth and EXIF** as your original.
 
+## Examples
+
+| Before | After |
+|---|---|
+| ![A woman walking on a beach](docs/images/remove-person-before.jpg) | ![The same beach, empty](docs/images/remove-person-after.jpg) |
+| *"Remove the woman and her shadow"*: Segment Anything selects her, LaMa fills the hole | |
+| ![A sailboat on the horizon behind a man](docs/images/erase-distraction-before.jpg) | ![The same scene without the sailboat](docs/images/erase-distraction-after.jpg) |
+| *"Erase the sailboat"*: LaMa alone, a few seconds | |
+| ![A shirt hanging over the trousers](docs/images/fix-clothing-before.jpg) | ![The shirt tucked in, with a belt](docs/images/fix-clothing-after.jpg) |
+| *"Tuck his shirt in"*: SDXL on a hand-drawn mask; one of five variants | |
+
+SDXL is not deterministic: each seed gives a different result, so Claude generates several and
+compares them up close before you choose. Here seeds 11 and 22 have two buckles on one belt, and
+44 and 55 a lighter band of fabric above the belt; 33 was kept.
+
+![Five SDXL variants of the tucked shirt next to the original](docs/images/fix-clothing-variants.jpg)
+
+Photos: Nadia Jamnik, Tomas Salas and William Stitt on [Unsplash](https://unsplash.com), released
+under CC0 (via [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Photographs_by_Unsplash)).
+The images are reduced to 1200 px and stripped of metadata.
+
 ## How it works
 
 | Step | Model | Role |
