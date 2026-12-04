@@ -6,6 +6,7 @@ Models live outside the skill, in PHOTO_RETOUCH_HOME (default: ~/.cache/photo-re
   models/torch/hub/checkpoints/big-lama.pt
   models/hf/                            Hugging Face cache holding SDXL inpainting
   models/sam3/                          SAM 3 (optional, text prompts), from install.py --sam3
+  models/flux2-klein-4b/                FLUX.2 [klein] 4B (optional generator), install.py --gen flux
 
 PHOTO_RETOUCH_DEVICE=cpu|mps|cuda forces a device (for testing).
 """
@@ -18,6 +19,7 @@ MODELS = HOME / "models"
 SDXL_REPO = "diffusers/stable-diffusion-xl-1.0-inpainting-0.1"
 SDXL_REVISION = "115134f363124c53c7d878647567d04daf26e41e"
 SAM3_DIR = MODELS / "sam3"
+FLUX_DIR = MODELS / "flux2-klein-4b"
 
 
 def device():

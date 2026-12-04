@@ -33,6 +33,11 @@ compares them up close before you choose. Here seeds 11 and 22 have two buckles 
 
 ![Five SDXL variants of the tucked shirt next to the original](docs/images/fix-clothing-variants.jpg)
 
+The same mask, prompt and seeds with FLUX.2 [klein] 4B (`install.py --gen flux`): the weave of
+the shirt carries on, every belt has one buckle and the trousers get their fly and belt loops.
+
+![SDXL and FLUX.2 variants of the tucked shirt, seed by seed](docs/images/fix-clothing-sdxl-vs-flux.jpg)
+
 Photos: Nadia Jamnik, Tomas Salas and William Stitt on [Unsplash](https://unsplash.com), released
 under CC0 (via [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Photographs_by_Unsplash)).
 The images are reduced to 1200 px and stripped of metadata.
@@ -44,7 +49,7 @@ The images are reduced to 1200 px and stripped of metadata.
 | Select | [Segment Anything](https://github.com/facebookresearch/segment-anything) (Meta) | Precise outline of the person or object from a box and a few points |
 | Select by description (optional) | [SAM 3](https://huggingface.co/facebook/sam3) (Meta) | "the woman's shadow", "the birds": every matching instance, from text |
 | Erase | [LaMa](https://github.com/advimman/lama) | Fills the hole with a coherent but smooth background |
-| Generate | [SDXL Inpainting](https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1) | Paints real texture and detail from a text description |
+| Generate | [FLUX.2 [klein] 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) or [SDXL Inpainting](https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1) | Paints real texture and detail from a text description |
 | Finalize | Pillow + LittleCMS | Restores the original ICC profile, 16-bit depth and metadata; untouched pixels stay identical |
 
 The idea of chaining Segment Anything with an inpainting model comes from
@@ -53,8 +58,10 @@ weights and their pre-processing from [IOPaint](https://github.com/Sanster/IOPai
 agent workflow on top (Claude locates, protects neighbours, compares variants and checks the
 result) and a lossless final export.
 
-Small distractions use LaMa alone. People and large areas use all three. Clothing fixes use
-SDXL on the original.
+Small distractions use LaMa alone. People and large areas use all three, or LaMa alone on a
+simple background (sand, sky, water). Clothing fixes use the generator on the original.
+FLUX.2 [klein] gives clearly better texture and more coherent objects than SDXL (see the
+comparison below) but is a 16 GB download and needs more memory: you choose at install time.
 
 ## Requirements
 
@@ -66,7 +73,10 @@ SDXL on the original.
 | **Disk** | 4 GB (`--lite`) | 11 GB (full) |
 
 - With 6-8 GB of VRAM, SDXL automatically keeps parts of the model in RAM: it works, but slower.
-- Without a GPU, small removals (LaMa) work well; SDXL takes several minutes or more per variant.
+- Without a GPU, small removals (LaMa) work well; SDXL takes several minutes or more per variant,
+  FLUX.2 over ten minutes.
+- FLUX.2 [klein] needs about 16 GB of free memory while generating (a Mac with 24 GB or more, or an
+  Nvidia GPU with 12 GB+ VRAM; below 20 GB of VRAM it keeps parts of the model in RAM).
 - Intel Macs are not supported: PyTorch no longer publishes builds for them.
 - AMD and Intel GPUs are untested (the scripts fall back to the CPU).
 - Python 3.10-3.12, or [uv](https://docs.astral.sh/uv/) (recommended: it fetches Python 3.11 itself).
@@ -88,7 +98,8 @@ before downloading anything). To do it yourself, from the skill folder:
 ```bash
 python3 install.py --check      # what is installed, what your hardware can do
 python3 install.py              # full: ~10 GB
-python3 install.py --lite       # without SDXL: ~3.5 GB, small removals only
+python3 install.py --gen flux   # FLUX.2 [klein] instead of SDXL: ~20 GB, better detail
+python3 install.py --lite       # no generator: ~3.5 GB, small removals only
 python3 install.py --sam vit_b  # lighter selection model (0.4 GB instead of 2.6 GB)
 python3 install.py --sam3       # add SAM 3 (3.4 GB): select by description, see below
 ```
@@ -118,7 +129,8 @@ Only from the official sources, each verified before use:
 | `sam_vit_b.pth` (optional) | dl.fbaipublicfiles.com (Meta) | 0.4 GB | SHA-256 |
 | SAM 3 (optional, `--sam3`) | huggingface.co/facebook/sam3 | 3.4 GB | pinned to commit `3c879f3`, SHA-256 |
 | `big-lama.pt` | github.com/Sanster/models (IOPaint) | 0.2 GB | SHA-256 |
-| SDXL inpainting fp16 | huggingface.co | 6.5 GB | pinned to commit `115134f` |
+| SDXL inpainting fp16 (default generator) | huggingface.co | 6.5 GB | pinned to commit `115134f` |
+| FLUX.2 [klein] 4B (`--gen flux`) | huggingface.co/black-forest-labs | 16 GB | pinned to commit `e7b7dc2`, SHA-256 |
 | Python packages | PyPI | 1-5 GB (Linux torch includes CUDA) | versions pinned in `requirements.txt` |
 
 ## Testing
@@ -128,7 +140,7 @@ and colour-profile restoration, EXIF orientation) and checks the results numeric
 
 ```bash
 python3 skills/photo-retouch/install.py --lite --sam vit_b
-python3 tests/smoke_test.py            # add --sdxl after a full install
+python3 tests/smoke_test.py            # add --sdxl, --flux or --sam3 to test those models
 ```
 
 GitHub Actions runs it on Linux, Windows and macOS on every push (CPU only: hosted runners have
@@ -148,7 +160,7 @@ download the models; the scripts run with Hugging Face offline mode on.
 
 - A very large generated area is slightly softer than the rest of the photo (generated at
   ~1 megapixel, then upscaled). Invisible on a blurred background, visible on a large print.
-- SDXL sometimes invents details (a branch, a stain). Claude is instructed to inspect the result
+- The generator (SDXL more than FLUX.2) sometimes invents details (a branch, a stain). Claude is instructed to inspect the result
   up close and remove them, but always check the final image yourself.
 - Faces and hands are not regenerated well: the skill is meant to remove or fix things around
   people, not to alter people themselves.

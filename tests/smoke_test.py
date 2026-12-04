@@ -1,6 +1,6 @@
 """End-to-end smoke test on synthetic images: grid, SAM, LaMa, finalize (+ SDXL, SAM 3 on demand).
 
-usage: python tests/smoke_test.py [--home DIR] [--sdxl] [--sam3]
+usage: python tests/smoke_test.py [--home DIR] [--sdxl] [--flux] [--sam3]
 
 Runs every script with the installed environment's Python (from install.py), exactly as the
 skill does, and checks the results numerically. Needs a lite install at least
@@ -20,6 +20,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--home", type=Path,
                 default=Path(os.environ.get("PHOTO_RETOUCH_HOME", Path.home() / ".cache/photo-retouch")))
 ap.add_argument("--sdxl", action="store_true", help="also run one SDXL generation (needs a full install)")
+ap.add_argument("--flux", action="store_true", help="also run one FLUX.2 generation (install.py --gen flux)")
 ap.add_argument("--sam3", action="store_true", help="also select by text with SAM 3 (install.py --sam3)")
 a = ap.parse_args()
 home = a.home.expanduser().resolve()
@@ -142,6 +143,10 @@ with tempfile.TemporaryDirectory() as d:
         run(SCRIPTS / "sdxl_fill.py", f"{d}/photo.png", f"{d}/lama_s2.png", f"{d}/mask.png", d,
             "--prompt", "smooth colour gradient", "--seeds", "1", "--steps", "4")
         check("SDXL wrote a result", (Path(d) / "sdxl_st90_seed1.png").exists())
+    if a.flux:
+        run(SCRIPTS / "generate.py", f"{d}/photo.png", f"{d}/lama_s2.png", f"{d}/mask.png", d, "--model", "flux",
+            "--prompt", "smooth colour gradient", "--seeds", "1", "--steps", "2", "--mp", "0.25")
+        check("FLUX.2 wrote a result", (Path(d) / "flux_st90_seed1.png").exists())
 
 print()
 if failures:

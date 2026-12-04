@@ -4,7 +4,10 @@
 usage:
   python3 install.py --check            report hardware and what is installed (downloads nothing)
   python3 install.py                    full install: SAM ViT-H + LaMa + SDXL inpainting (~10 GB)
-  python3 install.py --lite             no SDXL: small removals only (~3.5 GB)
+  python3 install.py --gen flux         generate with FLUX.2 [klein] 4B instead of SDXL (16 GB,
+                                        better detail, needs ~16 GB of free memory while running)
+  python3 install.py --gen flux sdxl    both generators (Claude uses FLUX.2 when it is installed)
+  python3 install.py --lite             no generator (same as --gen none): small removals only (~3.5 GB)
   python3 install.py --sam vit_b        lighter SAM model (0.4 GB instead of 2.6 GB)
   python3 install.py --sam3             also install SAM 3 (3.4 GB): select by description ("the
                                         woman's shadow"). Needs a Hugging Face account that has
@@ -65,6 +68,31 @@ REPOS = {
             ("tokenizer_config.json", "39670ad98457fe8f14ca59f6bb74591e9fc850974380a63993e5b8ffc865baa2", 799),
             ("vocab.json", "5047b556ce86ccaf6aa22b3ffccfc52d391ea4accdab9c2f2407da5b742d4363", 862328),
             ("model.safetensors", "6d06f0a5f84e435071fe6603e61d0b4cc7b40e0d39d487cfd4d67d8cc11cc14a", 3439938512),
+        ],
+    },
+    "flux": {  # FLUX.2 [klein] 4B, Apache 2.0, diffusers layout (the single-file checkpoint is skipped)
+        "dir": "models/flux2-klein-4b", "repo": "black-forest-labs/FLUX.2-klein-4B", "gated": False,
+        "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+        "files": [
+            ("LICENSE.md", "ca02bc51900ab07789d1b70283329e7137f5af98f5161c23a1c81fc38a4af1fe", 9584),
+            ("model_index.json", "51a76cb1cf3ed37423a1128c79c22faee8e6fbe7f5aaeb737f0a258930dbaac0", 446),
+            ("scheduler/scheduler_config.json", "067afb012cef64553a763447d1efd93daeffcc0123ca7e25b09f8de20b90762e", 486),
+            ("text_encoder/config.json", "214b4c29a0d975e9fddf9994a5673f22cb2c4c5750352f9227c2c3251ebeab40", 1536),
+            ("text_encoder/generation_config.json", "4347b1aeed2b2b78bc059920a0b7f5fec71482e1344952b76d7665d638d71f13", 214),
+            ("text_encoder/model.safetensors.index.json", "06b3d5319b6d76d1a4a2433419180016cfd54ed62d086a5e6567a809f8c82634", 32855),
+            ("tokenizer/added_tokens.json", "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680", 707),
+            ("tokenizer/chat_template.jinja", "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8", 4168),
+            ("tokenizer/merges.txt", "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5", 1671853),
+            ("tokenizer/special_tokens_map.json", "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd", 613),
+            ("tokenizer/tokenizer.json", "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4", 11422654),
+            ("tokenizer/tokenizer_config.json", "443bfa629eb16387a12edbf92a76f6a6f10b2af3b53d87ba1550adfcf45f7fa0", 5404),
+            ("tokenizer/vocab.json", "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910", 2776833),
+            ("transformer/config.json", "09733c74a3da6d17dd0a0472a091a8950c7c6935889c32c16cc800ede05029de", 541),
+            ("vae/config.json", "0d6dfb69ae95a5e2ac9836284bbb63d8b38ce67b25ba2dff380752b2a10ab948", 821),
+            ("text_encoder/model-00001-of-00002.safetensors", "8c0506e7f4936fa7e26183a4fd8da4e2bdbc5990ba64ae441f965d51228f36ea", 4967215360),
+            ("text_encoder/model-00002-of-00002.safetensors", "82f2bd839378541b0557bfabaf37c7d3d637071fdcb73302dedd7cf61162ce07", 3077766632),
+            ("transformer/diffusion_pytorch_model.safetensors", "9f29f9edcfdae452a653ffb51a534ca4decd389952c225724ff3b94042612a6e", 7751109744),
+            ("vae/diffusion_pytorch_model.safetensors", "ca70d2202afe6415bdbcb8793ba8cd99fd159cfe6192381504d6c4d3036e0f04", 168120878),
         ],
     },
 }
@@ -147,10 +175,14 @@ def check(home):
     for k, ok in have.items():
         print(f"{k}: {'OK' if ok else 'missing'}")
     sdxl = sdxl_present(home)
+    flux = repo_present(home, "flux")
     print(f"sdxl_inpainting: {'OK' if sdxl else 'missing'}")
+    print(f"flux2_klein_4b: {'OK' if flux else 'missing'}")
     print(f"sam3 (optional, text prompts): {'OK' if repo_present(home, 'sam3') else 'missing'}")
     ready = py.exists() and have["lama"] and (have["sam_vit_h"] or have["sam_vit_b"])
-    print("status:", ("ready (full)" if sdxl else "ready (lite: no SDXL)") if ready else "not installed")
+    gens = [g for g, ok in (("flux", flux), ("sdxl", sdxl)) if ok]
+    print("status:", (f"ready (full: {' + '.join(gens)})" if gens else "ready (lite: no generator)")
+          if ready else "not installed")
     return 0 if ready else 1
 
 
@@ -263,7 +295,9 @@ def get_sdxl(home):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
-    ap.add_argument("--lite", action="store_true", help="skip SDXL (small removals only)")
+    ap.add_argument("--lite", action="store_true", help="no generator (same as --gen none)")
+    ap.add_argument("--gen", nargs="+", choices=["sdxl", "flux", "none"], default=["sdxl"],
+                    help="generator(s) to install: sdxl (6.5 GB), flux (16 GB), none")
     ap.add_argument("--sam", choices=["vit_h", "vit_b"], default="vit_h")
     ap.add_argument("--sam3", action="store_true",
                     help="also install SAM 3 for text prompts (3.4 GB, needs a Hugging Face account)")
@@ -272,6 +306,7 @@ def main():
     ap.add_argument("--home", type=Path,
                     default=Path(os.environ.get("PHOTO_RETOUCH_HOME", Path.home() / ".cache/photo-retouch")))
     a = ap.parse_args()
+    gen = set() if a.lite or "none" in a.gen else set(a.gen)
     home = a.home.expanduser().resolve()
     if a.check:
         sys.exit(check(home))
@@ -279,7 +314,8 @@ def main():
     if a.sam3 and not repo_present(home, "sam3") and not hf_token():
         sys.exit("SAM 3 is gated: accept its conditions on https://huggingface.co/facebook/sam3, log in\n"
                  "with `hf auth login` (or set HF_TOKEN), then run this again. Nothing was installed.")
-    need = ENV_GB + FILES[f"sam_{a.sam}"][3] / 1024**3 + FILES["lama"][3] / 1024**3 + (0 if a.lite else SDXL_GB) \
+    need = ENV_GB + FILES[f"sam_{a.sam}"][3] / 1024**3 + FILES["lama"][3] / 1024**3 + (SDXL_GB if "sdxl" in gen else 0) \
+        + (repo_gb("flux") if "flux" in gen else 0) \
         + (repo_gb("sam3") if a.sam3 else 0)
     home.mkdir(parents=True, exist_ok=True)
     free = shutil.disk_usage(home).free / 1024**3
@@ -292,7 +328,9 @@ def main():
         download(url, home / rel, digest, size)
     if a.sam3:
         get_repo(home, "sam3")
-    if not a.lite:
+    if "flux" in gen:
+        get_repo(home, "flux")
+    if "sdxl" in gen:
         get_sdxl(home)
     print()
     sys.exit(check(home))
