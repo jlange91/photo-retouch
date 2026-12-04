@@ -2,7 +2,9 @@
 """Install or check the photo-retouch environment and models.
 
 usage:
-  python3 install.py --check            report hardware and what is installed (downloads nothing)
+  python3 install.py --check            report hardware, what is installed and what to install
+                                        for this machine (downloads nothing)
+  python3 install.py --recommended      install what --check recommends (add --sam3 if wanted)
   python3 install.py                    full install: SAM ViT-H + LaMa + SDXL inpainting (~10 GB)
   python3 install.py --gen flux         generate with FLUX.2 [klein] 4B instead of SDXL (16 GB,
                                         better detail, needs ~16 GB of free memory while running)
@@ -156,6 +158,59 @@ def ram_gb():
     return None
 
 
+def hardware():
+    """(kind, memory GB for the models) without needing torch: 'apple' (unified RAM), 'cuda' (VRAM
+    from nvidia-smi) or 'cpu' (RAM)."""
+    ram = ram_gb() or 0
+    if sys.platform == "darwin" and platform.machine() == "arm64":
+        return "apple", ram
+    smi = shutil.which("nvidia-smi")
+    if smi:
+        try:
+            out = subprocess.check_output([smi, "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
+                                          text=True, timeout=20)
+            return "cuda", max(int(v) for v in out.split()) / 1024
+        except (subprocess.SubprocessError, OSError, ValueError):
+            pass
+    return "cpu", ram
+
+
+def recommend(kind, mem, ram):
+    """Install options suited to this machine: (args, why). The user decides; SAM 3 is offered apart."""
+    if kind == "apple" and mem >= 23 or kind == "cuda" and mem >= 16 or kind == "cuda" and mem >= 11 and ram >= 32:
+        return ["--gen", "flux"], "FLUX.2 [klein] fits: the best detail and texture"
+    if kind == "apple" and mem >= 15 or kind == "cuda" and mem >= 6:
+        return [], "SDXL: FLUX.2 needs ~16 GB of free memory (24 GB Mac, or 12 GB+ VRAM with 32 GB RAM)"
+    return ["--lite", "--sam", "vit_b"], ("no GPU or little memory: LaMa removals work well, "
+                                          "generation would take many minutes per image")
+
+
+def generators(a):
+    return set() if a.lite or "none" in a.gen else set(a.gen)
+
+
+def install_gb(a):
+    """Upper bound of the download for these options (a: parsed arguments)."""
+    gen = generators(a)
+    return (ENV_GB + FILES[f"sam_{a.sam}"][3] / 1024**3 + FILES["lama"][3] / 1024**3
+            + (SDXL_GB if "sdxl" in gen else 0) + (repo_gb("flux") if "flux" in gen else 0)
+            + (repo_gb("sam3") if a.sam3 else 0))
+
+
+def print_recommendation():
+    kind, mem = hardware()
+    ram = ram_gb() or 0
+    label = {"apple": f"Apple Silicon, {mem:.0f} GB unified memory",
+             "cuda": f"Nvidia GPU, {mem:.0f} GB VRAM, {ram:.0f} GB RAM",
+             "cpu": f"no supported GPU, {ram:.0f} GB RAM"}[kind]
+    args, why = recommend(kind, mem, ram)
+    print(f"recommended for this machine ({label}):")
+    print(f"  python3 install.py {' '.join(args)}".rstrip() + f"    (~{install_gb(parse_args(args)):.0f} GB: {why})")
+    print(f"  optional: add --sam3 (+3.4 GB) to select by description; needs a Hugging Face account")
+    if args == ["--gen", "flux"]:
+        print(f"  lighter alternative: python3 install.py    (~{install_gb(parse_args([])):.0f} GB: SDXL, less memory, lower quality)")
+
+
 def check(home):
     py = env_python(home)
     print(f"home: {home}")
@@ -181,6 +236,7 @@ def check(home):
     print(f"sam3 (optional, text prompts): {'OK' if repo_present(home, 'sam3') else 'missing'}")
     ready = py.exists() and have["lama"] and (have["sam_vit_h"] or have["sam_vit_b"])
     gens = [g for g, ok in (("flux", flux), ("sdxl", sdxl)) if ok]
+    print_recommendation()
     print("status:", (f"ready (full: {' + '.join(gens)})" if gens else "ready (lite: no generator)")
           if ready else "not installed")
     return 0 if ready else 1
@@ -292,9 +348,11 @@ def get_sdxl(home):
     print("SDXL inpainting: OK")
 
 
-def main():
+def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--recommended", action="store_true",
+                    help="install what --check recommends for this machine (add --sam3 for SAM 3)")
     ap.add_argument("--lite", action="store_true", help="no generator (same as --gen none)")
     ap.add_argument("--gen", nargs="+", choices=["sdxl", "flux", "none"], default=["sdxl"],
                     help="generator(s) to install: sdxl (6.5 GB), flux (16 GB), none")
@@ -305,8 +363,17 @@ def main():
                     help="install torch from this index first (Windows + Nvidia: CUDA build URL from pytorch.org)")
     ap.add_argument("--home", type=Path,
                     default=Path(os.environ.get("PHOTO_RETOUCH_HOME", Path.home() / ".cache/photo-retouch")))
-    a = ap.parse_args()
-    gen = set() if a.lite or "none" in a.gen else set(a.gen)
+    return ap.parse_args(argv)
+
+
+def main():
+    a = parse_args()
+    if a.recommended:
+        args, why = recommend(*hardware(), ram_gb() or 0)
+        rec = parse_args(args)
+        a.gen, a.lite, a.sam = rec.gen, rec.lite, rec.sam
+        print(f"recommended for this machine: {' '.join(args) or 'defaults (SDXL)'}: {why}")
+    gen = generators(a)
     home = a.home.expanduser().resolve()
     if a.check:
         sys.exit(check(home))
@@ -314,9 +381,7 @@ def main():
     if a.sam3 and not repo_present(home, "sam3") and not hf_token():
         sys.exit("SAM 3 is gated: accept its conditions on https://huggingface.co/facebook/sam3, log in\n"
                  "with `hf auth login` (or set HF_TOKEN), then run this again. Nothing was installed.")
-    need = ENV_GB + FILES[f"sam_{a.sam}"][3] / 1024**3 + FILES["lama"][3] / 1024**3 + (SDXL_GB if "sdxl" in gen else 0) \
-        + (repo_gb("flux") if "flux" in gen else 0) \
-        + (repo_gb("sam3") if a.sam3 else 0)
+    need = install_gb(a)
     home.mkdir(parents=True, exist_ok=True)
     free = shutil.disk_usage(home).free / 1024**3
     print(f"installing into {home}: up to {need:.1f} GB, {free:.0f} GB free")

@@ -1,7 +1,7 @@
 {
   "name": "photo-retouch",
-  "description": "Local AI photo retouching: remove people and objects, erase distractions, fix clothing and rebuild backgrounds with Segment Anything, LaMa and SDXL inpainting. Photos never leave your computer.",
-  "version": "1.1.0",
+  "description": "Local AI photo retouching: remove people and objects, erase distractions, fix clothing and rebuild backgrounds with Segment Anything (SAM 1/SAM 3), LaMa and FLUX.2 [klein] or SDXL inpainting, chosen to suit your hardware. Photos never leave your computer.",
+  "version": "1.2.0",
   "author": {
     "name": "jlange91",
     "url": "https://github.com/jlange91"
@@ -9,5 +9,5 @@
   "homepage": "https://github.com/jlange91/photo-retouch",
   "repository": "https://github.com/jlange91/photo-retouch",
   "license": "MIT",
-  "keywords": ["photo", "retouching", "inpainting", "object-removal", "segment-anything", "lama", "sdxl", "local"]
+  "keywords": ["photo", "retouching", "inpainting", "object-removal", "segment-anything", "lama", "sdxl", "flux", "sam3", "local"]
 }

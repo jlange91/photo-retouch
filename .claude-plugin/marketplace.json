@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Local AI photo retouching skill for Claude Code.",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "plugins": [
     {
       "name": "photo-retouch",
       "source": "./",
-      "description": "Local AI photo retouching: remove people and objects, erase distractions, fix clothing and rebuild backgrounds with Segment Anything, LaMa and SDXL inpainting. Photos never leave your computer.",
-      "version": "1.1.0",
+      "description": "Local AI photo retouching: remove people and objects, erase distractions, fix clothing and rebuild backgrounds with Segment Anything (SAM 1/SAM 3), LaMa and FLUX.2 [klein] or SDXL inpainting, chosen to suit your hardware. Photos never leave your computer.",
+      "version": "1.2.0",
       "category": "media",
       "keywords": ["photo", "retouching", "inpainting", "object-removal", "local"]
     }
