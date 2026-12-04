@@ -1,0 +1,11 @@
+# Models and environments are downloaded by install.py, never committed
+*.pth
+*.pt
+*.safetensors
+env/
+models/
+__pycache__/
+*.pyc
+.DS_Store
+# Test outputs
+retouch-*/

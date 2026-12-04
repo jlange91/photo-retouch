@@ -1,0 +1,23 @@
+# Third-party models and software
+
+None of the models below is included in this repository. `install.py` downloads them from
+their official sources; each keeps its own licence, which you accept by installing it.
+
+| Component | Author | Licence | Link |
+|---|---|---|---|
+| Segment Anything (code and ViT-H / ViT-B weights) | Meta AI | Apache 2.0 | https://github.com/facebookresearch/segment-anything |
+| LaMa (big-lama weights) | Samsung AI Center (Suvorov et al., 2021) | Apache 2.0 | https://github.com/advimman/lama |
+| IOPaint (LaMa runtime and weight mirror) | Sanster | Apache 2.0 | https://github.com/Sanster/IOPaint |
+| SDXL Inpainting 0.1 | Hugging Face Diffusers team, based on Stability AI's SDXL 1.0 | CreativeML Open RAIL++-M | https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1 |
+| Diffusers, Transformers, Accelerate | Hugging Face | Apache 2.0 | https://github.com/huggingface |
+| PyTorch | PyTorch Foundation | BSD-3-Clause | https://pytorch.org |
+| OpenCV | OpenCV team | Apache 2.0 | https://opencv.org |
+| Pillow (with LittleCMS) | Pillow contributors | MIT-CMU (HPND) | https://python-pillow.org |
+
+## SDXL Inpainting: use restrictions
+
+The CreativeML Open RAIL++-M licence allows personal and commercial use, but its Attachment A
+forbids certain uses (among others: violating laws, harming minors, generating false
+information to harm others, defamation, harassment, impersonation without consent, discrimination).
+These restrictions apply to anyone using this skill with SDXL. Full text:
+https://github.com/Stability-AI/generative-models/blob/main/model_licenses/LICENSE-SDXL1.0

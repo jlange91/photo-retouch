@@ -1,0 +1,78 @@
+name: test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Scripts compile
+        run: python -m py_compile skills/photo-retouch/install.py skills/photo-retouch/scripts/*.py tests/*.py
+      - name: Plugin manifests are valid JSON
+        run: for f in .claude-plugin/*.json; do python -m json.tool "$f" > /dev/null && echo "$f OK"; done
+      - name: SKILL.md has name and description
+        run: |
+          head -5 skills/photo-retouch/SKILL.md | grep -q '^name: photo-retouch$'
+          head -5 skills/photo-retouch/SKILL.md | grep -q '^description: '
+
+  # Clean install (--lite, no GPU) + end-to-end smoke test on each OS.
+  # SDXL is not tested here: 6.5 GB and no GPU on hosted runners.
+  smoke:
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            installer: pip
+            torch_index: https://download.pytorch.org/whl/cpu
+          - os: ubuntu-latest
+            installer: uv
+            torch_index: https://download.pytorch.org/whl/cpu
+          - os: windows-latest
+            installer: pip
+          - os: macos-latest
+            installer: pip
+    runs-on: ${{ matrix.os }}
+    name: smoke (${{ matrix.os }}, ${{ matrix.installer }})
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - if: matrix.installer == 'uv'
+        uses: astral-sh/setup-uv@v6
+      - name: Cache model downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/photo-retouch/models
+          key: models-${{ runner.os }}-${{ hashFiles('skills/photo-retouch/install.py') }}
+      - name: Check reports "not installed" before install
+        run: |
+          set +e
+          python skills/photo-retouch/install.py --check
+          test $? -eq 1
+      - name: Install (lite, SAM ViT-B)
+        run: |
+          python skills/photo-retouch/install.py --lite --sam vit_b \
+            ${{ matrix.torch_index && format('--torch-index {0}', matrix.torch_index) || '' }}
+      - name: Smoke test
+        run: python tests/smoke_test.py
