@@ -1,9 +1,12 @@
-# Versions tested together (macOS Apple Silicon, Python 3.11).
-# torch is left flexible so a CUDA build installed beforehand (Windows + Nvidia) is kept.
-torch>=2.2
-torchvision>=0.17
-iopaint==1.6.0          # pins diffusers 0.27.2, huggingface-hub 0.25.2, Pillow 9.5.0
+# Versions tested together (macOS Apple Silicon, Linux, Windows; Python 3.11).
+# torch is left flexible so a CUDA build installed first (--torch-index) is kept.
+torch>=2.4
+torchvision>=0.19
 segment-anything==1.0
-transformers==4.48.3
+diffusers==0.43.0
+transformers==5.26.0
 accelerate==1.16.0
-numpy==1.26.4
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+numpy==2.4.6
+huggingface-hub==2.6.0

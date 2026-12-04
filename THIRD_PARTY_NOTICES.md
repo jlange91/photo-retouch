@@ -7,7 +7,7 @@ their official sources; each keeps its own licence, which you accept by installi
 |---|---|---|---|
 | Segment Anything (code and ViT-H / ViT-B weights) | Meta AI | Apache 2.0 | https://github.com/facebookresearch/segment-anything |
 | LaMa (big-lama weights) | Samsung AI Center (Suvorov et al., 2021) | Apache 2.0 | https://github.com/advimman/lama |
-| IOPaint (LaMa runtime and weight mirror) | Sanster | Apache 2.0 | https://github.com/Sanster/IOPaint |
+| IOPaint (hosts the big-lama TorchScript weights; LaMa pre/post-processing follows its code) | Sanster | Apache 2.0 | https://github.com/Sanster/IOPaint |
 | SDXL Inpainting 0.1 | Hugging Face Diffusers team, based on Stability AI's SDXL 1.0 | CreativeML Open RAIL++-M | https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1 |
 | Diffusers, Transformers, Accelerate | Hugging Face | Apache 2.0 | https://github.com/huggingface |
 | PyTorch | PyTorch Foundation | BSD-3-Clause | https://pytorch.org |

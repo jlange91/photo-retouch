@@ -3,8 +3,8 @@
 
 usage:
   python3 install.py --check            report hardware and what is installed (downloads nothing)
-  python3 install.py                    full install: SAM ViT-H + LaMa + SDXL inpainting (~11 GB)
-  python3 install.py --lite             no SDXL: small removals only (~4.5 GB)
+  python3 install.py                    full install: SAM ViT-H + LaMa + SDXL inpainting (~10 GB)
+  python3 install.py --lite             no SDXL: small removals only (~3.5 GB)
   python3 install.py --sam vit_b        lighter SAM model (0.4 GB instead of 2.6 GB)
   python3 install.py --torch-index URL   Windows + Nvidia: CUDA build of torch (URL from pytorch.org)
   python3 install.py --home DIR         install somewhere else (then set PHOTO_RETOUCH_HOME=DIR)
@@ -29,7 +29,7 @@ SDXL_REPO = "diffusers/stable-diffusion-xl-1.0-inpainting-0.1"
 SDXL_REVISION = "115134f363124c53c7d878647567d04daf26e41e"
 SDXL_PATTERNS = ["*.json", "*.txt", "*.fp16.safetensors"]
 SDXL_GB = 6.5
-ENV_GB = 3.0  # torch, iopaint and dependencies
+ENV_GB = 2.0  # torch and dependencies (more on Linux, where torch bundles CUDA)
 
 FILES = {
     "sam_vit_h": ("models/sam_vit_h.pth",
@@ -145,19 +145,21 @@ def make_env(home, torch_index=None):
     target = ["--python", str(py)] if uv else []
     if torch_index:  # e.g. a CUDA build for Windows, from the selector on pytorch.org
         subprocess.run(pip + ["install", *target, "torch", "torchvision", "--index-url", torch_index], check=True)
-    subprocess.run(pip + ["install", *target, "-r", req], check=True)
-    # iopaint pulls opencv-python, which needs the system libGL: missing on servers, containers
-    # and WSL. The headless build is the same OpenCV without the GUI, which the scripts never use.
+    # Upgrade from 1.0: drop iopaint and the GUI OpenCV it pulled (needs libGL, and shares the
+    # cv2 folder with the headless build, so the headless one is reinstalled afterwards).
     probe = ("import importlib.metadata as m\n"
-             "try: print(m.version('opencv-python'))\n"
-             "except m.PackageNotFoundError: print('')")
-    gui = subprocess.run([str(py), "-I", "-c", probe], capture_output=True, text=True).stdout.strip()
-    if gui:
-        print(f"switching opencv-python {gui} to the headless build...", flush=True)
-        subprocess.run(pip + ["uninstall", *target, *([] if uv else ["-y"]), "opencv-python"], check=True)
-        # Reinstall: both packages ship the same cv2 folder, which the uninstall just removed.
+             "for p in ('iopaint', 'opencv-python'):\n"
+             "    try: m.version(p); print(p)\n"
+             "    except m.PackageNotFoundError: pass")
+    old = subprocess.run([str(py), "-I", "-c", probe], capture_output=True, text=True).stdout.split()
+    if old:
+        print(f"removing {', '.join(old)} (no longer needed)...", flush=True)
+        subprocess.run(pip + ["uninstall", *target, *([] if uv else ["-y"]), *old], check=True)
+    subprocess.run(pip + ["install", *target, "-r", req], check=True)
+    if "opencv-python" in old:
         subprocess.run(pip + ["install", *target, "--reinstall" if uv else "--force-reinstall",
-                              "--no-deps", f"opencv-python-headless=={gui}"], check=True)
+                              "--no-deps", *[line.split("#")[0].strip() for line in open(req)
+                                             if line.startswith("opencv-python-headless")]], check=True)
 
 
 def get_sdxl(home):

@@ -18,8 +18,8 @@ Scripts are in `scripts/` next to this file. Models and the Python environment l
    reports the hardware, which models are installed, and `status:`.
 2. If the status is `not installed`, **ask the user before installing**: tell them the size and
    what it enables, then run the command they choose:
-   - `python3 install.py`: full (~11 GB): all cases below.
-   - `python3 install.py --lite`: no SDXL (~4.5 GB): small removals only.
+   - `python3 install.py`: full (~10 GB): all cases below.
+   - `python3 install.py --lite`: no SDXL (~3.5 GB): small removals only.
    - add `--sam vit_b` for a lighter, slightly less precise selection model (saves 2.2 GB).
    Recommend `--lite` if `--check` reports `cpu only` or less than 16 GB of RAM: SDXL would take
    many minutes per image there.

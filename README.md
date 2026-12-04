@@ -25,6 +25,12 @@ writes a final file with the **same colour profile, bit depth and EXIF** as your
 | Generate | [SDXL Inpainting](https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1) | Paints real texture and detail from a text description |
 | Finalize | Pillow + LittleCMS | Restores the original ICC profile, 16-bit depth and metadata; untouched pixels stay identical |
 
+The idea of chaining Segment Anything with an inpainting model comes from
+[Inpaint-Anything](https://github.com/geekyutao/Inpaint-Anything) (Yu et al., 2023), and the LaMa
+weights and their pre-processing from [IOPaint](https://github.com/Sanster/IOPaint). This skill adds an
+agent workflow on top (Claude locates, protects neighbours, compares variants and checks the
+result) and a lossless final export.
+
 Small distractions use LaMa alone. People and large areas use all three. Clothing fixes use
 SDXL on the original.
 
@@ -35,11 +41,12 @@ SDXL on the original.
 | **Mac** | Apple Silicon (M1+) with 16 GB | M2 or newer, 16 GB+ |
 | **PC, Nvidia GPU** | 8 GB VRAM, 16 GB RAM | 12 GB+ VRAM, 32 GB RAM |
 | **PC, no GPU** | 16 GB RAM, `--lite` recommended | 32 GB RAM |
-| **Disk** | 5 GB (`--lite`) | 12 GB (full) |
+| **Disk** | 4 GB (`--lite`) | 11 GB (full) |
 
 - With 6-8 GB of VRAM, SDXL automatically keeps parts of the model in RAM: it works, but slower.
 - Without a GPU, small removals (LaMa) work well; SDXL takes several minutes or more per variant.
-- Intel Macs and AMD/Intel GPUs are untested (they fall back to the CPU).
+- Intel Macs are not supported: PyTorch no longer publishes builds for them.
+- AMD and Intel GPUs are untested (the scripts fall back to the CPU).
 - Python 3.10-3.12, or [uv](https://docs.astral.sh/uv/) (recommended: it fetches Python 3.11 itself).
 
 ## Install
@@ -58,8 +65,8 @@ before downloading anything). To do it yourself, from the skill folder:
 
 ```bash
 python3 install.py --check      # what is installed, what your hardware can do
-python3 install.py              # full: ~11 GB
-python3 install.py --lite       # without SDXL: ~4.5 GB, small removals only
+python3 install.py              # full: ~10 GB
+python3 install.py --lite       # without SDXL: ~3.5 GB, small removals only
 python3 install.py --sam vit_b  # lighter selection model (0.4 GB instead of 2.6 GB)
 ```
 
@@ -82,7 +89,7 @@ Only from the official sources, each verified before use:
 | `sam_vit_b.pth` (optional) | dl.fbaipublicfiles.com (Meta) | 0.4 GB | SHA-256 |
 | `big-lama.pt` | github.com/Sanster/models (IOPaint) | 0.2 GB | SHA-256 |
 | SDXL inpainting fp16 | huggingface.co | 6.5 GB | pinned to commit `115134f` |
-| Python packages | PyPI | ~3 GB | versions pinned in `requirements.txt` |
+| Python packages | PyPI | 1-5 GB (Linux torch includes CUDA) | versions pinned in `requirements.txt` |
 
 ## Testing
 
