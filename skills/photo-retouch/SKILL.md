@@ -46,7 +46,7 @@ Use the best model **installed** for each step (`install.py --check` lists them)
 | Select a target you can name ("her shadow", "the birds", "the man on the left") | SAM 3: `{"text": ...}` in the spec | SAM 1: box + points |
 | Select a target that is hard to name, or a thin wire | SAM 1: box + points, or a drawn polygon | |
 | Fill behind a removed object, plain or smooth background (sky, sea, lake, sand, plain wall, bricks, paving, a print on plain fabric) | LaMa | |
-| Fill behind a removed object, architecture or a regular pattern (facade grid, house fronts, windows, tiles) | SDXL: `generate.py --model sdxl` | LaMa |
+| Fill behind a removed object, architecture or a regular pattern (facade grid, house fronts, windows, tiles) | SDXL: `generate.py --model sdxl`, and FLUX.2 from `lama_s3.png`: compare | LaMa |
 | Fill behind a removed object, a painted wall (graffiti, murals) | SDXL | LaMa |
 | Fill behind a removed object, rich or organic scene (crowd, street, forest, foliage, lawn with people) | FLUX.2: `generate.py --model flux` | SDXL |
 | Thin or scattered targets (wires, many small people) | LaMa: generators fill thin strokes with grey (`generate.py` warns) | |
