@@ -140,7 +140,9 @@ original there, and never modify the original file.
   SAM 3 finds lettering with "words", not with "text".
 - **FLUX.2 copies its init**: it sees the init as a reference, so a smudge or blob left by LaMa
   comes back as a figure, a face or the removed object's shape. Look at the init first; if it
-  shows a shape, use another LaMa scale or SDXL.
+  shows a shape, use another LaMa scale or SDXL. On a busy scene (crowd), the 1/6 init sometimes
+  gives a better passer-by: try both when 1/3 comes back flat. On graffiti FLUX.2 may paste a
+  photo of a face into the wall: use SDXL there.
 - **The generator invents details** (a branch crossing a wall, a stain on the floor): inspect the whole
   generated area up close and erase intruders with LaMa (`--region`, `--keep-green`).
 - **Generated area slightly softer** than the rest when it is large (generated at ~1 MP, then
