@@ -117,6 +117,11 @@ original there, and never modify the original file.
 5. **Compare**: a contact sheet of the original + variants (crop of the area), then 100% close-ups
    of the edges next to protected people. Let the user choose; offer 2-3 versions when it is a
    matter of taste.
+   **Full resolution**: if `generate.py` printed a crop above 1 MP (big hole in a large photo)
+   and the FLUX.2 fill looks soft at 100%, generate 2 or 3 seeds again with `--mp 2` once the
+   model and prompt are settled: about twice the fine detail (windows, tiles, plaster), 3 to 5
+   min per seed instead of ~35 s. The image changes with the size: a seed does not give the
+   same picture at 1 and 2 MP.
 6. **Finalize**: `finalize.py <original> <variant.png> <output>` → `<output>.png` (original
    depth, profile and EXIF; untouched pixels identical) + `<output>-sRGB.jpg` (for sharing).
    Check that the reported difference outside the edit is ~1-2/255.

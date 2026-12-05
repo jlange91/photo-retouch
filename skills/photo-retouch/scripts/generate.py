@@ -21,7 +21,11 @@ usage: generate.py <image> <init.png> <mask.png> <out_dir> --prompt "..." [--mod
   init with the mask's mean colour first. Use it when a neighbouring garment's colour bleeds
   into the hole (blue suit: 90,135), otherwise the model extends the garment.
 - Generation runs at about 1 megapixel (--mp, FLUX.2 only) close to the crop's aspect ratio,
-  then is scaled back to the crop: a very large crop comes back slightly softer than the photo.
+  then is scaled back to the crop. A crop above 1 MP (a big hole in a 24 MP photo) then comes
+  back soft at 100%: once model and prompt are settled, run 2-3 seeds with --mp 2 (bench:
+  about twice the fine detail in windows, tiles, plaster; 3 to 5 min per seed instead of ~35 s
+  on an M5; a seed gives a different picture at each size). --mp never exceeds the crop's own
+  size; above 2 MP needs more than 24 GB (capped at 2 on Apple Silicon under 48 GB).
 - Device: CUDA, Apple MPS or CPU (very slow: several minutes per seed). --low-vram (automatic
   on Nvidia GPUs under 10 GB for SDXL, 20 GB for FLUX.2) keeps parts of the model in RAM.
 Writes <model>_st<strength>_seed<seed>.png and a _zone.png crop of the edited area.
@@ -101,7 +105,13 @@ if model == "sdxl":
                (1152, 896), (1216, 832), (1344, 768), (1408, 704), (1536, 640)]
     gw, gh = min(buckets, key=lambda b: abs(np.log((b[0] / b[1]) / (cw / ch))))
 else:
-    s = (a.mp * 1e6 / (cw * ch)) ** 0.5
+    # Above 1 MP, never generate bigger than the crop itself: it would only be scaled back down.
+    mp = a.mp if a.mp <= 1 else min(a.mp, max(1.0, cw * ch / 1e6))
+    if mp > 2 and device() == "mps" and os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") < 48e9:
+        # 4 MP asked Metal for one 15 GB buffer on a 24 GB Mac and aborted the process.
+        print(f"note: --mp {a.mp} needs more than this Mac's memory; generating at 2 MP")
+        mp = 2.0
+    s = (mp * 1e6 / (cw * ch)) ** 0.5
     gw, gh = max(256, int(cw * s) // 16 * 16), max(256, int(ch * s) // 16 * 16)
 print(f"crop ({x0},{y0}) {cw}x{ch} -> generate {gw}x{gh}")
 
@@ -165,6 +175,10 @@ else:
             torch.cuda.empty_cache()
         pipe.to(dev)
     extra["guidance_scale"] = 1.0
+    if gw * gh > 1024 * 1024:
+        # diffusers silently shrinks any init above 1 MP and generates at that size; the init is
+        # already at gw x gh (multiples of 16), so skip its resize.
+        pipe.image_processor.resize = lambda image, *args, **kwargs: image
     if a.negative:
         print("note: FLUX.2 [klein] ignores --negative; describe only what should be visible")
 name = "FLUX.2 [klein] 4B" if model == "flux" else "SDXL"
