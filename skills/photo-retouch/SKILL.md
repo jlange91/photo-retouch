@@ -45,12 +45,14 @@ Use the best model **installed** for each step (`install.py --check` lists them)
 |---|---|---|
 | Select a target you can name ("her shadow", "the birds", "the man on the left") | SAM 3: `{"text": ...}` in the spec | SAM 1: box + points |
 | Select a target that is hard to name, or a thin wire | SAM 1: box + points, or a drawn polygon | |
-| Fill behind a removed object, plain or smooth background (sky, sea, lake, sand, plain wall, bricks) | LaMa | |
-| Fill behind a removed object, regular geometric pattern (facade grid, windows, tiles, railings) | SDXL: `generate.py --model sdxl` | LaMa |
+| Fill behind a removed object, plain or smooth background (sky, sea, lake, sand, plain wall, bricks, paving, a print on plain fabric) | LaMa | |
+| Fill behind a removed object, architecture or a regular pattern (facade grid, house fronts, windows, tiles) | SDXL: `generate.py --model sdxl` | LaMa |
+| Fill behind a removed object, a painted wall (graffiti, murals) | SDXL | LaMa |
 | Fill behind a removed object, rich or organic scene (crowd, street, forest, foliage, lawn with people) | FLUX.2: `generate.py --model flux` | SDXL |
+| Thin or scattered targets (wires, many small people) | LaMa: generators fill thin strokes with grey (`generate.py` warns) | |
 | Recreate detail: clothing, a crease, a shirt to tuck in | FLUX.2 | SDXL |
 
-The fill choice comes from a bench of 9 removals with the hidden original as reference:
+The fill choice comes from a bench of 16 removals (7 with the hidden original as reference):
 no model wins everywhere. On a plain background the generators add texture that reads as a
 ghost of the removed shape, and LaMa's smoothness is invisible. On a regular grid, FLUX.2
 breaks the pattern and SDXL continues it. On a busy scene, LaMa leaves a blur that FLUX.2
@@ -101,7 +103,7 @@ original there, and never modify the original file.
    - `lama.py <photo> mask.png <folder> 0.333 0.167 --protect protect.png` (large area: 0.333
      is usually sharper and closer to the real background, 0.167 safer on a very big hole) or
      `lama.py ... 0.5 --region x0,y0,x1,y1 --keep-green` (small detail, keeps foliage).
-   - `generate.py <photo> lama_s6.png mask.png <folder> --protect protect.png --seeds 11 22 33 44
+   - `generate.py <photo> lama_s3.png mask.png <folder> --protect protect.png --seeds 11 22 33 44
      --prompt "<expected background, detailed>" --model flux|sdxl`, model chosen by scene
      (table above; without `--model`, FLUX.2 if installed, else SDXL). Keep the default
      strength: FLUX.2 runs 4 steps, so any `--strength` above 0.75 gives the 1.0 image and
@@ -123,12 +125,22 @@ original there, and never modify the original file.
 
 - **Dull colours**: OpenCV drops the ICC profile and converts to 8 bits. Never deliver a file
   written directly by cv2: always go through `finalize.py`.
-- **LaMa at full resolution on a big hole** → a grey blob shaped like the silhouette. Downscale (1/6).
+- **LaMa at full resolution on a big hole** → a grey blob shaped like the silhouette. Downscale
+  (1/3, or 1/6 on a very big hole).
 - **The generator extends neighbouring clothes** when their colour halo is in the starting image:
   use `--clean-hue`, put the garment words in the negative prompt, and check the person's width
   to the pixel.
 - **Prompt words create objects**: "belt loop" added a belt loop. Describe only what should be
   visible, and put unwanted objects in the negative prompt.
+- **Shadows are part of the object**: a car, an umbrella or a cyclist leaves a contact or cast
+  shadow that SAM rarely includes. Left out, it comes back as a dark block (LaMa) or as a new
+  object of the same shape (generators). Add it: `{"text": "shadow", "box": [...]}` with SAM 3
+  (check the preview: it also picks unrelated dark patches), or points with SAM 1.
+- **A print or lettering leaves its outline** with a tight mask: dilate it by 25 px or more.
+  SAM 3 finds lettering with "words", not with "text".
+- **FLUX.2 copies its init**: it sees the init as a reference, so a smudge or blob left by LaMa
+  comes back as a figure, a face or the removed object's shape. Look at the init first; if it
+  shows a shape, use another LaMa scale or SDXL.
 - **The generator invents details** (a branch crossing a wall, a stain on the floor): inspect the whole
   generated area up close and erase intruders with LaMa (`--region`, `--keep-green`).
 - **Generated area slightly softer** than the rest when it is large (generated at ~1 MP, then
