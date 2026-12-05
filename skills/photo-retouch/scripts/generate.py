@@ -1,15 +1,22 @@
 """Generate real detail inside a mask (FLUX.2 [klein] 4B or SDXL inpainting), around its bounding box.
 
 usage: generate.py <image> <init.png> <mask.png> <out_dir> --prompt "..." [--model auto|flux|sdxl]
-                   [--negative "..."] [--protect protect.png] [--strength 0.9] [--seeds 11 22 33]
+                   [--negative "..."] [--protect protect.png] [--strength S] [--seeds 11 22 33]
                    [--margin 160] [--clean-hue 90,135] [--feather 5] [--steps N] [--mp 1.0] [--low-vram]
 
 - --model auto (default): FLUX.2 [klein] 4B if installed (install.py --gen flux), else SDXL.
   FLUX.2 keeps the photo's texture and builds coherent objects (a belt with one buckle) far more
   often than SDXL, in 4 steps (~30 s per seed on Apple Silicon). It ignores --negative (distilled
   model): describe only what should be visible. SDXL: 40 steps, ~1 min per seed, needs less memory.
+- --strength: SDXL default 0.9; FLUX.2 default 1.0. With FLUX.2's 4 steps, any strength above
+  0.75 gives exactly the 1.0 image, and 0.75 or less mostly returns the init (LaMa) unchanged:
+  use 1.0, or LaMa alone.
+- FLUX.2 also sees the init as a reference image and keeps what it shows: a grey blob left by
+  LaMa can come back as a figure, a face or the shape of the removed object. Use the cleanest
+  init (lama_s3.png: on a bench it removed the ghosts lama_s6.png gave FLUX.2, +0.7 to +3 dB)
+  and look at it before generating.
 - init: the image the model starts from inside the mask. For a big hole, use a LaMa result
-  (lama_s6.png); for a small edit, the original itself with --strength 0.99.
+  (lama_s3.png); for a small edit, the original itself with --strength 0.99.
 - --clean-hue H0,H1: replace pixels of that OpenCV hue range (0-179) inside the mask of the
   init with the mask's mean colour first. Use it when a neighbouring garment's colour bleeds
   into the hole (blue suit: 90,135), otherwise the model extends the garment.
@@ -47,7 +54,7 @@ ap.add_argument("--prompt", required=True)
 ap.add_argument("--model", choices=["auto", "flux", "sdxl"], default="auto")
 ap.add_argument("--negative")
 ap.add_argument("--protect")
-ap.add_argument("--strength", type=float, default=0.9)
+ap.add_argument("--strength", type=float)
 ap.add_argument("--seeds", type=int, nargs="+", default=[11, 22, 33])
 ap.add_argument("--margin", type=int, default=160)
 ap.add_argument("--clean-hue")
@@ -61,6 +68,8 @@ flux_ok = (FLUX_DIR / "transformer/diffusion_pytorch_model.safetensors").exists(
 model = a.model if a.model != "auto" else ("flux" if flux_ok else "sdxl")
 if model == "flux" and not flux_ok:
     sys.exit("FLUX.2 [klein] is not installed: run install.py --gen flux, or use --model sdxl.")
+if a.strength is None:
+    a.strength = 1.0 if model == "flux" else 0.9
 
 orig = cv2.imread(a.image, cv2.IMREAD_COLOR)
 init = cv2.imread(a.init, cv2.IMREAD_COLOR)
@@ -96,6 +105,14 @@ else:
     gw, gh = max(256, int(cw * s) // 16 * 16), max(256, int(ch * s) // 16 * 16)
 print(f"crop ({x0},{y0}) {cw}x{ch} -> generate {gw}x{gh}")
 
+# Thin or scattered holes (wires, many small people) shrink to a few pixels at generation size:
+# SDXL fills them with flat grey and FLUX.2 copies the init. LaMa is better there.
+gen_mask = cv2.resize(mask[y0:y1, x0:x1], (gw, gh), interpolation=cv2.INTER_AREA) > 0
+solid = cv2.erode(gen_mask.astype(np.uint8), np.ones((9, 9), np.uint8)).sum() / max(1, gen_mask.sum())
+if solid < 0.75:
+    print(f"warning: the mask is thin or scattered at generation size ({100 * solid:.0f}% solid): "
+          "expect grey or blurred strokes; prefer lama.py, or generate per group with a tighter crop")
+
 interp = cv2.INTER_AREA if cw > gw else cv2.INTER_CUBIC
 crop_init = cv2.resize(init[y0:y1, x0:x1], (gw, gh), interpolation=interp)
 crop_mask = np.where(cv2.resize(mask[y0:y1, x0:x1], (gw, gh), interpolation=cv2.INTER_AREA) > 0,
@@ -103,6 +120,11 @@ crop_mask = np.where(cv2.resize(mask[y0:y1, x0:x1], (gw, gh), interpolation=cv2.
 
 dev = device()
 steps = a.steps or (4 if model == "flux" else 40)
+if model == "flux" and a.strength < 1.0:
+    # diffusers skips int(steps * (1 - strength)) steps: with 4 steps, 0.76-0.99 skip none.
+    skipped = int(steps - steps * a.strength)
+    print(f"note: strength {a.strength} runs {steps - skipped} of {steps} FLUX.2 steps"
+          + (" (same image as 1.0)" if skipped == 0 else " (close to the init)"))
 if model == "sdxl":
     from diffusers import StableDiffusionXLInpaintPipeline
 
@@ -149,6 +171,7 @@ name = "FLUX.2 [klein] 4B" if model == "flux" else "SDXL"
 print(f"{name} on {dev} ({str(dtype).split('.')[-1]}{', low-VRAM offload' if low_vram else ''}), {steps} steps")
 if dev == "cpu":
     print("warning: no GPU found, expect several minutes per seed", flush=True)
+
 
 alpha = cv2.GaussianBlur((mask > 0).astype(np.float32), (0, 0), a.feather)
 alpha[protect > 0] = 0.0
