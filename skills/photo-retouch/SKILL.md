@@ -89,7 +89,7 @@ original there, and never modify the original file.
    image. Screenshots pasted by the user are downscaled: always convert to full-size coordinates.
 3. **Mask**:
    - Describable target, if `--check` shows `sam3: OK`: give `segment.py` a text entry,
-     `{"target": [{"text": "the man on the left"}, {"text": "his shadow"}]}`. It selects every
+     `{"target": [{"text": "the man on the left"}, {"text": "shadow", "touching": true}]}`. It selects every
      matching instance (all the birds, all the cables): add `"box"` to keep only the instances
      centred in it, lower `"threshold"` (default 0.4) if nothing is found. Shadows, flocks and
      scattered small objects are where it beats box + points. Thin wires come out too thick:
@@ -139,8 +139,18 @@ original there, and never modify the original file.
   visible, and put unwanted objects in the negative prompt.
 - **Shadows are part of the object**: a car, an umbrella or a cyclist leaves a contact or cast
   shadow that SAM rarely includes. Left out, it comes back as a dark block (LaMa) or as a new
-  object of the same shape (generators). Add it: `{"text": "shadow", "box": [...]}` with SAM 3
-  (check the preview: it also picks unrelated dark patches), or points with SAM 1.
+  object of the same shape (generators). Add it to the spec, then check the orange part of
+  `mask_preview.jpg`:
+  - `"shadow": true`: each object's attached shadow, found by darkness against the ground
+    around it. For a short or overhead-sun shadow on an even ground: people and parasols on a
+    beach, the black under a car. Not for backlight or a ground already full of other shadows.
+  - `{"text": "shadow", "threshold": 0.4, "touching": true}` as a target entry (SAM 3): long
+    cast shadows (low sun, backlight). It keeps only the shadows that reach the object, not
+    those of a railing or of the next bike; raise `"close"` to 61 to fill the gaps left by
+    cracks or joints. Lower the threshold to 0.3 if a shadow is missing, and check that no
+    neighbour's shadow came with it.
+  Fill a removed shadow on plain ground with LaMa: FLUX.2 redrew the cyclist's shadow as paler
+  bands of the same shape, and painted the wall behind a car a shade off, in the car's outline.
 - **A print or lettering leaves its outline** with a tight mask: dilate it by 25 px or more.
   SAM 3 finds lettering with "words", not with "text".
 - **FLUX.2 copies its init**: it sees the init as a reference, so a smudge or blob left by LaMa
