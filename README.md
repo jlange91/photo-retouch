@@ -58,10 +58,12 @@ weights and their pre-processing from [IOPaint](https://github.com/Sanster/IOPai
 agent workflow on top (Claude locates, protects neighbours, compares variants and checks the
 result) and a lossless final export.
 
-Small distractions use LaMa alone. People and large areas use all three, or LaMa alone on a
-simple background (sand, sky, water). Clothing fixes use the generator on the original.
-FLUX.2 [klein] gives clearly better texture and more coherent objects than SDXL (see the
-comparison below) but is a 16 GB download and needs more memory: you choose at install time.
+Small distractions use LaMa alone. People and large areas use all three, with the fill chosen
+by the scene: LaMa on a plain background (sky, water, a plain wall), SDXL on a regular pattern
+(a facade grid, tiles), FLUX.2 [klein] on a rich scene (a crowd, foliage). Clothing fixes use the
+generator on the original. FLUX.2 [klein] gives clearly better texture and more coherent objects
+than SDXL (see the comparison above) but is a 16 GB download and needs more memory: you choose at
+install time, and can install both.
 
 ## Requirements
 

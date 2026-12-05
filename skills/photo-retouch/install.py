@@ -209,6 +209,9 @@ def print_recommendation():
     print(f"  optional: add --sam3 (+3.4 GB) to select by description; needs a Hugging Face account")
     if args == ["--gen", "flux"]:
         print(f"  lighter alternative: python3 install.py    (~{install_gb(parse_args([])):.0f} GB: SDXL, less memory, lower quality)")
+        both = ["--gen", "flux", "sdxl"]
+        print(f"  most complete: python3 install.py {' '.join(both)}    (~{install_gb(parse_args(both)):.0f} GB: "
+              "SDXL continues regular patterns, facades and tiles, better than FLUX.2)")
 
 
 def check(home):

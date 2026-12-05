@@ -45,8 +45,17 @@ Use the best model **installed** for each step (`install.py --check` lists them)
 |---|---|---|
 | Select a target you can name ("her shadow", "the birds", "the man on the left") | SAM 3: `{"text": ...}` in the spec | SAM 1: box + points |
 | Select a target that is hard to name, or a thin wire | SAM 1: box + points, or a drawn polygon | |
-| Erase on a simple background (sky, sand, water, wall) | LaMa | |
-| Recreate detail: clothing, a textured background behind a person | `generate.py` (picks FLUX.2 if installed) | SDXL (`generate.py` falls back to it) |
+| Fill behind a removed object, plain or smooth background (sky, sea, lake, sand, plain wall, bricks) | LaMa | |
+| Fill behind a removed object, regular geometric pattern (facade grid, windows, tiles, railings) | SDXL: `generate.py --model sdxl` | LaMa |
+| Fill behind a removed object, rich or organic scene (crowd, street, forest, foliage, lawn with people) | FLUX.2: `generate.py --model flux` | SDXL |
+| Recreate detail: clothing, a crease, a shirt to tuck in | FLUX.2 | SDXL |
+
+The fill choice comes from a bench of 9 removals with the hidden original as reference:
+no model wins everywhere. On a plain background the generators add texture that reads as a
+ghost of the removed shape, and LaMa's smoothness is invisible. On a regular grid, FLUX.2
+breaks the pattern and SDXL continues it. On a busy scene, LaMa leaves a blur that FLUX.2
+alone replaces with credible detail (a passer-by in a crowd). When the scene is between two
+cases, run both and show them side by side.
 
 If the request would clearly gain from a model that is not installed and that the machine can
 run (`--check` recommends it), say so once, with its size, and carry on with what is installed
@@ -57,8 +66,8 @@ unless the user wants to install it. Never download without their consent.
 | Case | Tool |
 |---|---|
 | Small thin element on a simple background (branch, stain, wire, dust) | LaMa only, scale 0.5, `--region` around it |
-| A person or large area (more than ~5% of the image) | SAM → LaMa at 1/6 → generator (strength 0.9); LaMa alone if the background is simple (sand, sky, water) |
-| Change clothing or recreate a detail (tuck in a shirt) | Generator only on the original, strength 0.99 (FLUX.2: 1.0), hand-drawn mask |
+| A person or large area (more than ~5% of the image) | SAM → LaMa (0.333 and 0.167) → the generator for the scene type (table above); LaMa alone if the background is plain |
+| Change clothing or recreate a detail (tuck in a shirt) | Generator only on the original, hand-drawn mask (SDXL: `--strength 0.99`; FLUX.2: default 1.0) |
 
 With a `lite` install, large areas are LaMa only: the fill is plausible but smooth. Say so
 before starting, and offer the full install if the result matters.
@@ -89,16 +98,19 @@ original there, and never modify the original file.
      before going further.
    - Small detail: draw a polygon with `cv2.fillPoly` (dilate by ~15 px).
 4. **Fill**:
-   - `lama.py <photo> mask.png <folder> 0.167 --protect protect.png` (large area) or
+   - `lama.py <photo> mask.png <folder> 0.333 0.167 --protect protect.png` (large area: 0.333
+     is usually sharper and closer to the real background, 0.167 safer on a very big hole) or
      `lama.py ... 0.5 --region x0,y0,x1,y1 --keep-green` (small detail, keeps foliage).
    - `generate.py <photo> lama_s6.png mask.png <folder> --protect protect.png --seeds 11 22 33 44
-     --prompt "<expected background, detailed>"`. It uses FLUX.2 [klein] when installed, else
-     SDXL (`--model flux|sdxl` to force one). FLUX.2 ignores `--negative`: describe only what
+     --prompt "<expected background, detailed>" --model flux|sdxl`, model chosen by scene
+     (table above; without `--model`, FLUX.2 if installed, else SDXL). Keep the default
+     strength: FLUX.2 runs 4 steps, so any `--strength` above 0.75 gives the 1.0 image and
+     0.75 or less gives back the LaMa init. FLUX.2 ignores `--negative`: describe only what
      should be visible. With SDXL, add `--negative "<what must not appear>"`.
      Add `--clean-hue H0,H1` if a neighbouring garment's colour bleeds into the hole
      (OpenCV hue 0-179: blue 90,135; red 0,10; green 35,85).
      Per seed on a recent Apple Silicon Mac or a mid-range Nvidia GPU: ~30 s (FLUX.2), ~1 min
-     (SDXL); run 3 to 6 seeds. Without a GPU, FLUX.2 is unusable (over 10 min) and SDXL very slow.
+     (SDXL); run 3 to 6 seeds: from one seed to the next the result goes from clean to unusable. Without a GPU, FLUX.2 is unusable (over 10 min) and SDXL very slow.
      `sdxl_fill.py` still works: it is `generate.py --model sdxl`.
 5. **Compare**: a contact sheet of the original + variants (crop of the area), then 100% close-ups
    of the edges next to protected people. Let the user choose; offer 2-3 versions when it is a
