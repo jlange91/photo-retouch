@@ -3,8 +3,9 @@
 [![test](https://github.com/jlange91/photo-retouch/actions/workflows/test.yml/badge.svg)](https://github.com/jlange91/photo-retouch/actions/workflows/test.yml)
 
 A [Claude Code](https://claude.com/claude-code) skill that removes people and objects, erases
-distractions, fixes clothing and rebuilds backgrounds in your photos. **The photo never leaves
-your computer**: every model runs locally.
+distractions, fixes clothing and rebuilds backgrounds in your photos. **Every retouching model
+runs on your computer**: the photo is never sent to an image service. Claude, which drives the
+retouch, does see previews of it: see [Privacy](#privacy).
 
 Ask Claude things like:
 
@@ -12,6 +13,7 @@ Ask Claude things like:
 - "Erase the power line in the sky"
 - "His shirt is untucked on the right, fix it"
 - "Clean up the branch in front of her face"
+- "Remove the pimple on my nose and lighten my dark circles"
 
 Claude selects the area, erases or regenerates it, shows you several variants, and then
 writes a final file with the **same colour profile, bit depth and EXIF** as your original.
@@ -50,6 +52,7 @@ The images are reduced to 1200 px and stripped of metadata.
 | Select by description (optional) | [SAM 3](https://huggingface.co/facebook/sam3) (Meta) | "the woman's shadow", "the birds": every matching instance, from text |
 | Erase | [LaMa](https://github.com/advimman/lama) | Fills the hole with a coherent but smooth background |
 | Generate | [FLUX.2 [klein] 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) or [SDXL Inpainting](https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1) | Paints real texture and detail from a text description |
+| Skin | OpenCV (no AI) | Frequency separation: heals spots, lightens dark circles, smooths wrinkles across their direction; keeps pores and volume |
 | Finalize | Pillow + LittleCMS | Restores the original ICC profile, 16-bit depth and metadata; untouched pixels stay identical |
 
 The idea of chaining Segment Anything with an inpainting model comes from
@@ -143,7 +146,7 @@ Only from the official sources, each verified before use:
 ## Testing
 
 `tests/smoke_test.py` runs the whole pipeline on synthetic images (selection, erasing, 16-bit
-and colour-profile restoration, EXIF orientation) and checks the results numerically:
+and colour-profile restoration, EXIF orientation, skin retouching) and checks the results numerically:
 
 ```bash
 python3 skills/photo-retouch/install.py --lite --sam vit_b
@@ -160,8 +163,22 @@ docker run --rm photo-retouch-test
 
 ## Privacy
 
-No photo, mask or prompt leaves your machine. Network access is only used by `install.py` to
-download the models; the scripts run with Hugging Face offline mode on.
+The retouching itself is local: Segment Anything, LaMa, FLUX.2 and SDXL run on your machine,
+the scripts never send anything over the network, and they run with Hugging Face offline mode
+on. Network access is only used by `install.py` to download the models.
+
+Claude, however, runs in the cloud, and it looks at images to do its job: a grid over the photo
+to locate the target, the mask preview, the starting image of the generator, and crops and
+100% close-ups of the variants to compare them. Every image Claude looks at is sent to
+Anthropic, like anything else in your conversation. These are reduced or cropped views, but
+they show the photo, including the faces in it. The prompts Claude writes for the generator
+are sent too, since Claude writes them.
+
+So the full-resolution files stay on your machine, but the content of the photo does not stay
+private from Anthropic. Check your [Claude privacy settings](https://claude.ai/settings/data-privacy-controls)
+for how your conversations may be used. If a photo must not leave your machine at all, tell
+Claude not to look at it: give the target as coordinates or a description, check the mask
+preview and choose between the variants yourself.
 
 ## Limitations
 
@@ -169,8 +186,9 @@ download the models; the scripts run with Hugging Face offline mode on.
   ~1 megapixel, then upscaled). Invisible on a blurred background, visible on a large print.
 - The generator (SDXL more than FLUX.2) sometimes invents details (a branch, a stain). Claude is instructed to inspect the result
   up close and remove them, but always check the final image yourself.
-- Faces and hands are not regenerated well: the skill is meant to remove or fix things around
-  people, not to alter people themselves.
+- Faces and hands are not regenerated well: the skill removes or fixes things around people.
+  On people themselves it only retouches skin lightly (spots, dark circles, wrinkles), without
+  AI, keeping the skin's texture.
 
 ## Responsible use
 
