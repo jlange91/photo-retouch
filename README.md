@@ -3,8 +3,9 @@
 [![test](https://github.com/jlange91/photo-retouch/actions/workflows/test.yml/badge.svg)](https://github.com/jlange91/photo-retouch/actions/workflows/test.yml)
 
 A [Claude Code](https://claude.com/claude-code) skill that removes people and objects, erases
-distractions, fixes clothing and rebuilds backgrounds in your photos. **The photo never leaves
-your computer**: every model runs locally.
+distractions, fixes clothing and rebuilds backgrounds in your photos. **Every retouching model
+runs on your computer**: the photo is never sent to an image service. Claude, which drives the
+retouch, does see previews of it: see [Privacy](#privacy).
 
 Ask Claude things like:
 
@@ -162,8 +163,22 @@ docker run --rm photo-retouch-test
 
 ## Privacy
 
-No photo, mask or prompt leaves your machine. Network access is only used by `install.py` to
-download the models; the scripts run with Hugging Face offline mode on.
+The retouching itself is local: Segment Anything, LaMa, FLUX.2 and SDXL run on your machine,
+the scripts never send anything over the network, and they run with Hugging Face offline mode
+on. Network access is only used by `install.py` to download the models.
+
+Claude, however, runs in the cloud, and it looks at images to do its job: a grid over the photo
+to locate the target, the mask preview, the starting image of the generator, and crops and
+100% close-ups of the variants to compare them. Every image Claude looks at is sent to
+Anthropic, like anything else in your conversation. These are reduced or cropped views, but
+they show the photo, including the faces in it. The prompts Claude writes for the generator
+are sent too, since Claude writes them.
+
+So the full-resolution files stay on your machine, but the content of the photo does not stay
+private from Anthropic. Check your [Claude privacy settings](https://claude.ai/settings/data-privacy-controls)
+for how your conversations may be used. If a photo must not leave your machine at all, tell
+Claude not to look at it: give the target as coordinates or a description, check the mask
+preview and choose between the variants yourself.
 
 ## Limitations
 

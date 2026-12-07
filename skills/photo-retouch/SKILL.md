@@ -1,11 +1,17 @@
 ---
 name: photo-retouch
-description: Local AI photo retouching that never uploads the photo. Remove a person or an object, erase a small distraction (branch, stain, wire, dust, power line), fix clothing (untucked shirt, crease), retouch skin (spots, dark circles, neck or eye wrinkles), or replace an area with a believable background. Uses Segment Anything for selection, LaMa for erasing, FLUX.2 [klein] or SDXL inpainting for generating detail, skin.py (frequency separation, no AI) for skin, then restores the original colour profile, bit depth and metadata. Use whenever the user asks to remove, erase, clean up, fix or replace something in a photo, in any project.
+description: Photo retouching with AI models that run locally (the photo is never sent to an image service). Remove a person or an object, erase a small distraction (branch, stain, wire, dust, power line), fix clothing (untucked shirt, crease), retouch skin (spots, dark circles, neck or eye wrinkles), or replace an area with a believable background. Uses Segment Anything for selection, LaMa for erasing, FLUX.2 [klein] or SDXL inpainting for generating detail, skin.py (frequency separation, no AI) for skin, then restores the original colour profile, bit depth and metadata. Use whenever the user asks to remove, erase, clean up, fix or replace something in a photo, in any project.
 ---
 
 # Local photo retouching (SAM + LaMa + FLUX.2 / SDXL)
 
-Everything runs on the user's computer: the photo is never sent anywhere. The method was
+Every retouching model runs on the user's computer, and the scripts send nothing over the
+network. But every image you look at (grid, mask preview, init, contact sheet, close-ups) is
+sent to Anthropic as part of the conversation, and so are the prompts you write: never tell
+the user that the photo stays private or never leaves their computer. If they ask for a photo
+not to be sent at all, do not open any image derived from it: ask them for the target as
+coordinates or a description (SAM 3), have them check `mask_preview.jpg` and choose between
+the variants, and rely on the numbers the scripts print. The method was
 validated on real event photos, including removing a person covering ~23% of the frame and
 tucking in a shirt.
 
