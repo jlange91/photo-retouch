@@ -3,8 +3,8 @@
 usage: lama.py <image> <mask.png> <out_dir> [--protect protect.png] [--keep-green] [--feather 6]
                [--region x0,y0,x1,y1 ...] <scale> [<scale> ...]
 
-- scale: 1/6 (0.167) for a big hole (a person); 0.5 for a thin or small object. Full
-  resolution on a big hole gives a flat grey blob.
+- scale: 1/3 (0.333) for a big hole (a person), 1/6 (0.167) if 1/3 leaves a blob on a very big
+  one; 0.5 for a thin or small object. Full resolution on a big hole gives a flat grey blob.
 - --region: only process these crops (faster, more local context); default = whole image.
 - --keep-green: drop green pixels (leaves) from the mask so foliage is kept.
 Writes lama_s<N>.png per scale (N = round(1/scale)) and lama_s<N>_preview.jpg.
@@ -75,6 +75,7 @@ regions = [tuple(int(v) for v in r.split(",")) for r in a.region] or [(0, 0, W, 
 dev = "cuda" if torch.cuda.is_available() else "cpu"
 mm = LaMa(dev)
 out_dir = Path(a.out_dir)
+out_dir.mkdir(parents=True, exist_ok=True)
 for s in a.scales:
     out = bgr.copy()
     for x0, y0, x1, y1 in regions:

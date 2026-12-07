@@ -45,8 +45,19 @@ Use the best model **installed** for each step (`install.py --check` lists them)
 |---|---|---|
 | Select a target you can name ("her shadow", "the birds", "the man on the left") | SAM 3: `{"text": ...}` in the spec | SAM 1: box + points |
 | Select a target that is hard to name, or a thin wire | SAM 1: box + points, or a drawn polygon | |
-| Erase on a simple background (sky, sand, water, wall) | LaMa | |
-| Recreate detail: clothing, a textured background behind a person | `generate.py` (picks FLUX.2 if installed) | SDXL (`generate.py` falls back to it) |
+| Fill behind a removed object, plain or smooth background (sky, sea, lake, sand, plain wall, bricks, paving, a print on plain fabric) | LaMa | |
+| Fill behind a removed object, architecture or a regular pattern (facade grid, house fronts, windows, tiles) | SDXL: `generate.py --model sdxl`, and FLUX.2 from `lama_s3.png`: compare | LaMa |
+| Fill behind a removed object, a painted wall (graffiti, murals) | SDXL | LaMa |
+| Fill behind a removed object, rich or organic scene (crowd, street, forest, foliage, lawn with people) | FLUX.2: `generate.py --model flux` | SDXL |
+| Thin or scattered targets (wires, many small people) | LaMa: generators fill thin strokes with grey (`generate.py` warns) | |
+| Recreate detail: clothing, a crease, a shirt to tuck in | FLUX.2 | SDXL |
+
+The fill choice comes from a bench of 16 removals (7 with the hidden original as reference):
+no model wins everywhere. On a plain background the generators add texture that reads as a
+ghost of the removed shape, and LaMa's smoothness is invisible. On a regular grid, FLUX.2
+breaks the pattern and SDXL continues it. On a busy scene, LaMa leaves a blur that FLUX.2
+alone replaces with credible detail (a passer-by in a crowd). When the scene is between two
+cases, run both and show them side by side.
 
 If the request would clearly gain from a model that is not installed and that the machine can
 run (`--check` recommends it), say so once, with its size, and carry on with what is installed
@@ -57,8 +68,8 @@ unless the user wants to install it. Never download without their consent.
 | Case | Tool |
 |---|---|
 | Small thin element on a simple background (branch, stain, wire, dust) | LaMa only, scale 0.5, `--region` around it |
-| A person or large area (more than ~5% of the image) | SAM → LaMa at 1/6 → generator (strength 0.9); LaMa alone if the background is simple (sand, sky, water) |
-| Change clothing or recreate a detail (tuck in a shirt) | Generator only on the original, strength 0.99 (FLUX.2: 1.0), hand-drawn mask |
+| A person or large area (more than ~5% of the image) | SAM → LaMa (0.333 and 0.167) → the generator for the scene type (table above); LaMa alone if the background is plain |
+| Change clothing or recreate a detail (tuck in a shirt) | Generator only on the original, hand-drawn mask (SDXL: `--strength 0.99`; FLUX.2: default 1.0) |
 
 With a `lite` install, large areas are LaMa only: the fill is plausible but smooth. Say so
 before starting, and offer the full install if the result matters.
@@ -78,7 +89,7 @@ original there, and never modify the original file.
    image. Screenshots pasted by the user are downscaled: always convert to full-size coordinates.
 3. **Mask**:
    - Describable target, if `--check` shows `sam3: OK`: give `segment.py` a text entry,
-     `{"target": [{"text": "the man on the left"}, {"text": "his shadow"}]}`. It selects every
+     `{"target": [{"text": "the man on the left"}, {"text": "shadow", "touching": true}]}`. It selects every
      matching instance (all the birds, all the cables): add `"box"` to keep only the instances
      centred in it, lower `"threshold"` (default 0.4) if nothing is found. Shadows, flocks and
      scattered small objects are where it beats box + points. Thin wires come out too thick:
@@ -89,20 +100,28 @@ original there, and never modify the original file.
      before going further.
    - Small detail: draw a polygon with `cv2.fillPoly` (dilate by ~15 px).
 4. **Fill**:
-   - `lama.py <photo> mask.png <folder> 0.167 --protect protect.png` (large area) or
+   - `lama.py <photo> mask.png <folder> 0.333 0.167 --protect protect.png` (large area: 0.333
+     is usually sharper and closer to the real background, 0.167 safer on a very big hole) or
      `lama.py ... 0.5 --region x0,y0,x1,y1 --keep-green` (small detail, keeps foliage).
-   - `generate.py <photo> lama_s6.png mask.png <folder> --protect protect.png --seeds 11 22 33 44
-     --prompt "<expected background, detailed>"`. It uses FLUX.2 [klein] when installed, else
-     SDXL (`--model flux|sdxl` to force one). FLUX.2 ignores `--negative`: describe only what
+   - `generate.py <photo> lama_s3.png mask.png <folder> --protect protect.png --seeds 11 22 33 44
+     --prompt "<expected background, detailed>" --model flux|sdxl`, model chosen by scene
+     (table above; without `--model`, FLUX.2 if installed, else SDXL). Keep the default
+     strength: FLUX.2 runs 4 steps, so any `--strength` above 0.75 gives the 1.0 image and
+     0.75 or less gives back the LaMa init. FLUX.2 ignores `--negative`: describe only what
      should be visible. With SDXL, add `--negative "<what must not appear>"`.
      Add `--clean-hue H0,H1` if a neighbouring garment's colour bleeds into the hole
      (OpenCV hue 0-179: blue 90,135; red 0,10; green 35,85).
      Per seed on a recent Apple Silicon Mac or a mid-range Nvidia GPU: ~30 s (FLUX.2), ~1 min
-     (SDXL); run 3 to 6 seeds. Without a GPU, FLUX.2 is unusable (over 10 min) and SDXL very slow.
+     (SDXL); run 3 to 6 seeds: from one seed to the next the result goes from clean to unusable. Without a GPU, FLUX.2 is unusable (over 10 min) and SDXL very slow.
      `sdxl_fill.py` still works: it is `generate.py --model sdxl`.
 5. **Compare**: a contact sheet of the original + variants (crop of the area), then 100% close-ups
    of the edges next to protected people. Let the user choose; offer 2-3 versions when it is a
    matter of taste.
+   **Full resolution**: if `generate.py` printed a crop above 1 MP (big hole in a large photo)
+   and the FLUX.2 fill looks soft at 100%, generate 2 or 3 seeds again with `--mp 2` once the
+   model and prompt are settled: about twice the fine detail (windows, tiles, plaster), 3 to 5
+   min per seed instead of ~35 s. The image changes with the size: a seed does not give the
+   same picture at 1 and 2 MP.
 6. **Finalize**: `finalize.py <original> <variant.png> <output>` → `<output>.png` (original
    depth, profile and EXIF; untouched pixels identical) + `<output>-sRGB.jpg` (for sharing).
    Check that the reported difference outside the edit is ~1-2/255.
@@ -111,12 +130,34 @@ original there, and never modify the original file.
 
 - **Dull colours**: OpenCV drops the ICC profile and converts to 8 bits. Never deliver a file
   written directly by cv2: always go through `finalize.py`.
-- **LaMa at full resolution on a big hole** → a grey blob shaped like the silhouette. Downscale (1/6).
+- **LaMa at full resolution on a big hole** → a grey blob shaped like the silhouette. Downscale
+  (1/3, or 1/6 on a very big hole).
 - **The generator extends neighbouring clothes** when their colour halo is in the starting image:
   use `--clean-hue`, put the garment words in the negative prompt, and check the person's width
   to the pixel.
 - **Prompt words create objects**: "belt loop" added a belt loop. Describe only what should be
   visible, and put unwanted objects in the negative prompt.
+- **Shadows are part of the object**: a car, an umbrella or a cyclist leaves a contact or cast
+  shadow that SAM rarely includes. Left out, it comes back as a dark block (LaMa) or as a new
+  object of the same shape (generators). Add it to the spec, then check the orange part of
+  `mask_preview.jpg`:
+  - `"shadow": true`: each object's attached shadow, found by darkness against the ground
+    around it. For a short or overhead-sun shadow on an even ground: people and parasols on a
+    beach, the black under a car. Not for backlight or a ground already full of other shadows.
+  - `{"text": "shadow", "threshold": 0.4, "touching": true}` as a target entry (SAM 3): long
+    cast shadows (low sun, backlight). It keeps only the shadows that reach the object, not
+    those of a railing or of the next bike; raise `"close"` to 61 to fill the gaps left by
+    cracks or joints. Lower the threshold to 0.3 if a shadow is missing, and check that no
+    neighbour's shadow came with it.
+  Fill a removed shadow on plain ground with LaMa: FLUX.2 redrew the cyclist's shadow as paler
+  bands of the same shape, and painted the wall behind a car a shade off, in the car's outline.
+- **A print or lettering leaves its outline** with a tight mask: dilate it by 25 px or more.
+  SAM 3 finds lettering with "words", not with "text".
+- **FLUX.2 copies its init**: it sees the init as a reference, so a smudge or blob left by LaMa
+  comes back as a figure, a face or the removed object's shape. Look at the init first; if it
+  shows a shape, use another LaMa scale or SDXL. On a busy scene (crowd), the 1/6 init sometimes
+  gives a better passer-by: try both when 1/3 comes back flat. On graffiti FLUX.2 may paste a
+  photo of a face into the wall: use SDXL there.
 - **The generator invents details** (a branch crossing a wall, a stain on the floor): inspect the whole
   generated area up close and erase intruders with LaMa (`--region`, `--keep-green`).
 - **Generated area slightly softer** than the rest when it is large (generated at ~1 MP, then

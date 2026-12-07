@@ -149,7 +149,7 @@ with tempfile.TemporaryDirectory() as d:
     if a.flux:
         run(SCRIPTS / "generate.py", f"{d}/photo.png", f"{d}/lama_s2.png", f"{d}/mask.png", d, "--model", "flux",
             "--prompt", "smooth colour gradient", "--seeds", "1", "--steps", "2", "--mp", "0.25")
-        check("FLUX.2 wrote a result", (Path(d) / "flux_st90_seed1.png").exists())
+        check("FLUX.2 wrote a result", (Path(d) / "flux_st100_seed1.png").exists())
 
 print()
 if failures:
