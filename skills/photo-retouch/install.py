@@ -8,7 +8,7 @@ usage:
   python3 install.py                    full install: SAM ViT-H + LaMa + SDXL inpainting (~10 GB)
   python3 install.py --gen flux         generate with FLUX.2 [klein] 4B instead of SDXL (16 GB,
                                         better detail, needs ~16 GB of free memory while running)
-  python3 install.py --gen flux sdxl    both generators (Claude uses FLUX.2 when it is installed)
+  python3 install.py --gen flux sdxl    both generators (the agent uses FLUX.2 when installed)
   python3 install.py --lite             no generator (same as --gen none): small removals only (~3.5 GB)
   python3 install.py --sam vit_b        lighter SAM model (0.4 GB instead of 2.6 GB)
   python3 install.py --sam3             also install SAM 3 (3.4 GB): select by description ("the

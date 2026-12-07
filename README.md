@@ -1,13 +1,15 @@
-# photo-retouch: local AI photo retouching for Claude Code
+# photo-retouch: local AI photo retouching for AI coding agents
 
 [![test](https://github.com/jlange91/photo-retouch/actions/workflows/test.yml/badge.svg)](https://github.com/jlange91/photo-retouch/actions/workflows/test.yml)
 
-A [Claude Code](https://claude.com/claude-code) skill that removes people and objects, erases
-distractions, fixes clothing and rebuilds backgrounds in your photos. **Every retouching model
-runs on your computer**: the photo is never sent to an image service. Claude, which drives the
-retouch, does see previews of it: see [Privacy](#privacy).
+An [Agent Skill](https://agentskills.io) that removes people and objects, erases distractions,
+fixes clothing and rebuilds backgrounds in your photos. It works with
+[Claude Code](https://claude.com/claude-code) and other agents that read `SKILL.md` skills
+(Codex CLI, Gemini CLI, GitHub Copilot, Cursor, OpenCode...): see [Install](#install).
+**Every retouching model runs on your computer**: the photo is never sent to an image service.
+The agent, which drives the retouch, does see previews of it: see [Privacy](#privacy).
 
-Ask Claude things like:
+Ask your agent things like:
 
 - "Remove the man on the left of `IMG_2041.jpg`"
 - "Erase the power line in the sky"
@@ -15,7 +17,7 @@ Ask Claude things like:
 - "Clean up the branch in front of her face"
 - "Remove the pimple on my nose and lighten my dark circles"
 
-Claude selects the area, erases or regenerates it, shows you several variants, and then
+The agent selects the area, erases or regenerates it, shows you several variants, and then
 writes a final file with the **same colour profile, bit depth and EXIF** as your original.
 
 ## Examples
@@ -29,7 +31,7 @@ writes a final file with the **same colour profile, bit depth and EXIF** as your
 | ![A shirt hanging over the trousers](docs/images/fix-clothing-before.jpg) | ![The shirt tucked in, with a belt](docs/images/fix-clothing-after.jpg) |
 | *"Tuck his shirt in"*: SDXL on a hand-drawn mask; one of five variants | |
 
-SDXL is not deterministic: each seed gives a different result, so Claude generates several and
+SDXL is not deterministic: each seed gives a different result, so the agent generates several and
 compares them up close before you choose. Here seeds 11 and 22 have two buckles on one belt, and
 44 and 55 a lighter band of fabric above the belt; 33 was kept.
 
@@ -58,7 +60,7 @@ The images are reduced to 1200 px and stripped of metadata.
 The idea of chaining Segment Anything with an inpainting model comes from
 [Inpaint-Anything](https://github.com/geekyutao/Inpaint-Anything) (Yu et al., 2023), and the LaMa
 weights and their pre-processing from [IOPaint](https://github.com/Sanster/IOPaint). This skill adds an
-agent workflow on top (Claude locates, protects neighbours, compares variants and checks the
+agent workflow on top (the agent locates, protects neighbours, compares variants and checks the
 result) and a lossless final export.
 
 Small distractions use LaMa alone. People and large areas use all three, with the fill chosen
@@ -71,7 +73,7 @@ install time, and can install both.
 ## Requirements
 
 The installer picks the models to suit your machine: `install.py --check` prints the
-recommendation, and Claude asks you before downloading anything.
+recommendation, and the agent asks you before downloading anything.
 
 | Machine | Recommended | Download | Selection | Generation |
 |---|---|---|---|---|
@@ -92,16 +94,43 @@ Any of them can add `--sam3` (+3.4 GB) to select by description (see below).
 
 ## Install
 
-**1. Add the skill to Claude Code**, as a plugin:
+**1. Add the skill to your agent.**
+
+The agent must be able to run shell commands on your machine and to look at images (a
+vision-capable model): it reads a grid over the photo to place the selection and compares the
+variants up close. Agents that only chat in a browser cannot run it.
+
+*Claude Code*, as a plugin:
 
 ```
 /plugin marketplace add jlange91/photo-retouch
 /plugin install photo-retouch@photo-retouch
 ```
 
-or manually: copy `skills/photo-retouch/` into `~/.claude/skills/`.
+*Any other agent:* copy the folder `skills/photo-retouch/` into the skills folder your agent
+reads. `.agents/skills/` (in a project) is the shared location most agents now read; otherwise:
 
-**2. Install the models.** Claude offers to do it the first time you ask for a retouch (it asks
+| Agent | Personal (all projects) | Project |
+|---|---|---|
+| Claude Code | `~/.claude/skills/` | `.claude/skills/` |
+| Codex CLI | `~/.codex/skills/` | `.agents/skills/` |
+| Gemini CLI | `~/.gemini/skills/` | `.gemini/skills/` or `.agents/skills/` |
+| GitHub Copilot | `~/.copilot/skills/` | `.github/skills/` |
+| Cursor | `~/.cursor/skills/` | `.cursor/skills/` |
+| OpenCode | `~/.config/opencode/skills/` | `.opencode/skills/` |
+
+These paths change between versions: check your agent's documentation if the skill is not
+picked up. For example:
+
+```bash
+git clone https://github.com/jlange91/photo-retouch
+cp -R photo-retouch/skills/photo-retouch ~/.codex/skills/
+```
+
+How well the retouch turns out depends on the model behind the agent: placing the selection
+on the grid and spotting small defects in the variants needs a strong vision model.
+
+**2. Install the models.** The agent offers to do it the first time you ask for a retouch (it asks
 before downloading anything). To do it yourself, from the skill folder:
 
 ```bash
@@ -126,7 +155,7 @@ PyTorch already includes CUDA.
 **SAM 3 (optional):** Meta distributes its weights after you accept their conditions. Open
 [huggingface.co/facebook/sam3](https://huggingface.co/facebook/sam3) with a Hugging Face
 account, accept the terms, log in on your computer with `hf auth login` (or set `HF_TOKEN`),
-then run `install.py --sam3`. Your token is only sent to huggingface.co. Without SAM 3, Claude
+then run `install.py --sam3`. Your token is only sent to huggingface.co. Without SAM 3, the agent
 selects with a box and points, as before.
 
 ### What the installer downloads
@@ -167,24 +196,27 @@ The retouching itself is local: Segment Anything, LaMa, FLUX.2 and SDXL run on y
 the scripts never send anything over the network, and they run with Hugging Face offline mode
 on. Network access is only used by `install.py` to download the models.
 
-Claude, however, runs in the cloud, and it looks at images to do its job: a grid over the photo
-to locate the target, the mask preview, the starting image of the generator, and crops and
-100% close-ups of the variants to compare them. Every image Claude looks at is sent to
-Anthropic, like anything else in your conversation. These are reduced or cropped views, but
-they show the photo, including the faces in it. The prompts Claude writes for the generator
-are sent too, since Claude writes them.
+The agent's model, however, usually runs in the cloud, and it looks at images to do its job: a
+grid over the photo to locate the target, the mask preview, the starting image of the
+generator, and crops and 100% close-ups of the variants to compare them. Every image the agent
+looks at is sent to the provider of its model (Anthropic for Claude, OpenAI for Codex, Google
+for Gemini...), like anything else in your conversation. These are reduced or cropped views,
+but they show the photo, including the faces in it. The prompts the agent writes for the
+generator are sent too.
 
 So the full-resolution files stay on your machine, but the content of the photo does not stay
-private from Anthropic. Check your [Claude privacy settings](https://claude.ai/settings/data-privacy-controls)
-for how your conversations may be used. If a photo must not leave your machine at all, tell
-Claude not to look at it: give the target as coordinates or a description, check the mask
-preview and choose between the variants yourself.
+private from that provider. Check its privacy settings (for Claude:
+[claude.ai/settings/data-privacy-controls](https://claude.ai/settings/data-privacy-controls))
+for how your conversations may be used. If a photo must not leave your machine at all, either
+tell the agent not to look at it (give the target as coordinates or a description, check the
+mask preview and choose between the variants yourself), or use an agent running a local vision
+model, at the cost of a less reliable selection and comparison.
 
 ## Limitations
 
 - A very large generated area is slightly softer than the rest of the photo (generated at
   ~1 megapixel, then upscaled). Invisible on a blurred background, visible on a large print.
-- The generator (SDXL more than FLUX.2) sometimes invents details (a branch, a stain). Claude is instructed to inspect the result
+- The generator (SDXL more than FLUX.2) sometimes invents details (a branch, a stain). The agent is instructed to inspect the result
   up close and remove them, but always check the final image yourself.
 - Faces and hands are not regenerated well: the skill removes or fixes things around people.
   On people themselves it only retouches skin lightly (spots, dark circles, wrinkles), without

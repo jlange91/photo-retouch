@@ -5,14 +5,14 @@
     "url": "https://github.com/jlange91"
   },
   "metadata": {
-    "description": "Local AI photo retouching skill for Claude Code.",
+    "description": "Local AI photo retouching skill for Claude Code and other SKILL.md agents.",
     "version": "1.2.0"
   },
   "plugins": [
     {
       "name": "photo-retouch",
       "source": "./",
-      "description": "Local AI photo retouching: remove people and objects, erase distractions, fix clothing and rebuild backgrounds with Segment Anything (SAM 1/SAM 3), LaMa and FLUX.2 [klein] or SDXL inpainting, chosen to suit your hardware. Photos never leave your computer.",
+      "description": "Local AI photo retouching: remove people and objects, erase distractions, fix clothing and rebuild backgrounds with Segment Anything (SAM 1/SAM 3), LaMa and FLUX.2 [klein] or SDXL inpainting, chosen to suit your hardware. The retouching models run on your computer.",
       "version": "1.2.0",
       "category": "media",
       "keywords": ["photo", "retouching", "inpainting", "object-removal", "local"]

@@ -7,13 +7,19 @@ description: Photo retouching with AI models that run locally (the photo is neve
 
 Every retouching model runs on the user's computer, and the scripts send nothing over the
 network. But every image you look at (grid, mask preview, init, contact sheet, close-ups) is
-sent to Anthropic as part of the conversation, and so are the prompts you write: never tell
+sent to the provider of your model (Anthropic, OpenAI, Google...) as part of the conversation,
+and so are the prompts you write: never tell
 the user that the photo stays private or never leaves their computer. If they ask for a photo
 not to be sent at all, do not open any image derived from it: ask them for the target as
 coordinates or a description (SAM 3), have them check `mask_preview.jpg` and choose between
 the variants, and rely on the numbers the scripts print. The method was
 validated on real event photos, including removing a person covering ~23% of the frame and
 tucking in a shirt.
+
+This workflow needs you to run shell commands on the user's machine and to view image files
+(grid, mask preview, variants). If you cannot view images, say so before starting and use the
+mode above: target from coordinates or a description, the user checks the mask and picks the
+variant.
 
 ## Setup (first use)
 
