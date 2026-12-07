@@ -75,6 +75,7 @@ regions = [tuple(int(v) for v in r.split(",")) for r in a.region] or [(0, 0, W, 
 dev = "cuda" if torch.cuda.is_available() else "cpu"
 mm = LaMa(dev)
 out_dir = Path(a.out_dir)
+out_dir.mkdir(parents=True, exist_ok=True)
 for s in a.scales:
     out = bgr.copy()
     for x0, y0, x1, y1 in regions:
