@@ -21,6 +21,14 @@ This workflow needs you to run shell commands on the user's machine and to view 
 mode above: target from coordinates or a description, the user checks the mask and picks the
 variant.
 
+If you run on a small local vision model (around 8B parameters, e.g. Qwen3-VL 8B through
+Ollama): use its native box output (Qwen-VL: `bbox_2d`, 0-1000 relative to the image, convert
+to pixels) instead of reading `grid.py`, prefer SAM 3 text entries for the mask, and never pick
+the variant yourself: show the contact sheet and let the user choose. Small models locate well
+but do not see generation defects (a second buckle, a lighter band) and tend to report the
+defects you were told to look for on every variant. Use an instruct model, not a "thinking"
+one: those can spend their whole context on one decision without answering.
+
 ## Setup (first use)
 
 Scripts are in `scripts/` next to this file. Models and the Python environment live in
