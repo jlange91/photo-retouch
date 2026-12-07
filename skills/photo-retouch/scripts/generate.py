@@ -38,7 +38,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import FLUX_DIR, MODELS, SDXL_REPO, SDXL_REVISION, cuda_vram_gb, device  # noqa: E402
+from common import FLUX_DIR, MODELS, SDXL_REPO, SDXL_REVISION, cuda_vram_gb, device, imread_or_exit  # noqa: E402
 
 # Must be set before importing diffusers/huggingface_hub, or the model is looked up elsewhere.
 os.environ["HF_HOME"] = str(MODELS / "hf")
@@ -49,11 +49,13 @@ import numpy as np  # noqa: E402
 import torch  # noqa: E402
 from PIL import Image  # noqa: E402
 
+USAGE = "generate.py <image> <init> <mask.png> <out_dir> --prompt ..."
 ap = argparse.ArgumentParser()
-ap.add_argument("image")
-ap.add_argument("init")
-ap.add_argument("mask")
-ap.add_argument("out_dir")
+ap.add_argument("image", help="the original photo")
+ap.add_argument("init", help="the image to start from: LaMa's output (lama_s3.png) for a removal, "
+                "or the original photo for clothing")
+ap.add_argument("mask", help="mask.png from segment.py (white = area to regenerate)")
+ap.add_argument("out_dir", help="folder for the variants (<model>_st<strength>_seed<N>.png)")
 ap.add_argument("--prompt", required=True)
 ap.add_argument("--model", choices=["auto", "flux", "sdxl"], default="auto")
 ap.add_argument("--negative")
@@ -75,11 +77,9 @@ if model == "flux" and not flux_ok:
 if a.strength is None:
     a.strength = 1.0 if model == "flux" else 0.9
 
-orig = cv2.imread(a.image, cv2.IMREAD_COLOR)
-init = cv2.imread(a.init, cv2.IMREAD_COLOR)
-mask = cv2.imread(a.mask, cv2.IMREAD_GRAYSCALE)
-if orig is None or init is None or mask is None:
-    raise SystemExit("cannot read image, init or mask")
+orig = imread_or_exit(a.image, cv2.IMREAD_COLOR, "image", USAGE)
+init = imread_or_exit(a.init, cv2.IMREAD_COLOR, "init", USAGE)
+mask = imread_or_exit(a.mask, cv2.IMREAD_GRAYSCALE, "mask", USAGE)
 H, W = mask.shape
 protect = cv2.imread(a.protect, cv2.IMREAD_GRAYSCALE) if a.protect else np.zeros((H, W), np.uint8)
 

@@ -22,6 +22,19 @@ SAM3_DIR = MODELS / "sam3"
 FLUX_DIR = MODELS / "flux2-klein-4b"
 
 
+def imread_or_exit(path, flags, name, usage):
+    """cv2.imread, or exit naming the argument, the path and why it could not be read."""
+    import cv2
+
+    img = cv2.imread(str(path), flags)
+    if img is not None:
+        return img
+    p = Path(path)
+    why = ("no such file" if not p.exists() else "it is a folder, not an image" if p.is_dir()
+           else "not a readable image")
+    raise SystemExit(f"cannot read {name}: {path} ({why})\nexpected: {usage}")
+
+
 def device():
     """Best available torch device: CUDA (Nvidia), then MPS (Apple Silicon), then CPU."""
     import torch

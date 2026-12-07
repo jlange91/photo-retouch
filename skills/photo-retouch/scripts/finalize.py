@@ -16,21 +16,25 @@ import io
 import struct
 import sys
 import zlib
+from pathlib import Path
 
 import cv2
 import numpy as np
 from PIL import Image, ImageCms
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import imread_or_exit  # noqa: E402
+
+USAGE = "finalize.py <original photo> <edited_8bit.png> <out_base>"
 
 if len(sys.argv) != 4:
     sys.exit(__doc__)
 orig_p, edit_p, base = sys.argv[1:4]
 
 # IMREAD_COLOR applies the EXIF orientation like the editing scripts did; ANYDEPTH keeps 16 bits.
-o = cv2.imread(orig_p, cv2.IMREAD_COLOR | cv2.IMREAD_ANYDEPTH)
+o = imread_or_exit(orig_p, cv2.IMREAD_COLOR | cv2.IMREAD_ANYDEPTH, "original", USAGE)
 o8 = cv2.imread(orig_p, cv2.IMREAD_COLOR)  # the same 8-bit reading the edit started from
-e = cv2.imread(edit_p, cv2.IMREAD_COLOR)
-if o is None or o8 is None or e is None:
-    sys.exit("cannot read original or edit")
+e = imread_or_exit(edit_p, cv2.IMREAD_COLOR, "edit", USAGE)
 if o.shape[:2] != e.shape[:2]:
     sys.exit(f"size mismatch: original {o.shape[1]}x{o.shape[0]}, edit {e.shape[1]}x{e.shape[0]} "
              "(was the original cropped or rotated since?)")

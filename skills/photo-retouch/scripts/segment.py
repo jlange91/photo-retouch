@@ -46,6 +46,25 @@ ap.add_argument("--model", choices=["vit_h", "vit_b"])
 a = ap.parse_args()
 
 spec = json.load(open(a.spec))
+
+# Reject unknown keys: a misspelt one ("points" for "pos") would otherwise be ignored silently
+# and give a mask of something else.
+TOP_KEYS = {"target", "protect", "close", "dilate", "shadow"}
+ENTRY_KEYS = {"text", "threshold", "touching", "box", "pos", "neg"}
+if "target" not in spec:
+    sys.exit('spec.json needs a "target": {"target": [{"text": "the sailboat"}]}')
+bad = sorted(set(spec) - TOP_KEYS)
+if bad:
+    sys.exit(f"unknown key(s) in spec.json: {bad}; valid: {sorted(TOP_KEYS)}")
+for where in ("target", "protect"):
+    items = spec.get(where, [])
+    for p in items if isinstance(items, list) else [items]:
+        bad = sorted(set(p) - ENTRY_KEYS)
+        if bad:
+            sys.exit(f"unknown key(s) in a {where} entry: {bad}; valid: {sorted(ENTRY_KEYS)} "
+                     '(points are "pos": [[x, y], ...] and "neg": [[x, y], ...])')
+        if not ({"text", "box", "pos"} & set(p)):
+            sys.exit(f'a {where} entry needs "text", or a "box" and/or "pos" points: {p}')
 bgr = cv2.imread(a.image, cv2.IMREAD_COLOR)
 if bgr is None:
     sys.exit(f"cannot read {a.image}")
@@ -123,7 +142,8 @@ def seg_text(p, near=None):
     if not kept and near is not None:
         return mask, f'"{p["text"]}": nothing touches the target (lower "threshold" to see more)'
     if not kept:
-        sys.exit(f'nothing matches "{p["text"]}": lower "threshold", reword it, or use a box and points.')
+        sys.exit(f'nothing matches "{p["text"]}": the text must be in English; lower "threshold", '
+                 'reword it, or use a box and points.')
     return mask, f'"{p["text"]}": {len(kept)} instance(s), score@box ' + " ".join(kept)
 
 
