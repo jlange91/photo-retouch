@@ -1,6 +1,6 @@
 ---
 name: photo-retouch
-description: Local AI photo retouching that never uploads the photo. Remove a person or an object, erase a small distraction (branch, stain, wire, dust, power line), fix clothing (untucked shirt, crease), or replace an area with a believable background. Uses Segment Anything for selection, LaMa for erasing, FLUX.2 [klein] or SDXL inpainting for generating detail, then restores the original colour profile, bit depth and metadata. Use whenever the user asks to remove, erase, clean up, fix or replace something in a photo, in any project.
+description: Local AI photo retouching that never uploads the photo. Remove a person or an object, erase a small distraction (branch, stain, wire, dust, power line), fix clothing (untucked shirt, crease), retouch skin (spots, dark circles, neck or eye wrinkles), or replace an area with a believable background. Uses Segment Anything for selection, LaMa for erasing, FLUX.2 [klein] or SDXL inpainting for generating detail, skin.py (frequency separation, no AI) for skin, then restores the original colour profile, bit depth and metadata. Use whenever the user asks to remove, erase, clean up, fix or replace something in a photo, in any project.
 ---
 
 # Local photo retouching (SAM + LaMa + FLUX.2 / SDXL)
@@ -70,6 +70,7 @@ unless the user wants to install it. Never download without their consent.
 | Small thin element on a simple background (branch, stain, wire, dust) | LaMa only, scale 0.5, `--region` around it |
 | A person or large area (more than ~5% of the image) | SAM → LaMa (0.333 and 0.167) → the generator for the scene type (table above); LaMa alone if the background is plain |
 | Change clothing or recreate a detail (tuck in a shirt) | Generator only on the original, hand-drawn mask (SDXL: `--strength 0.99`; FLUX.2: default 1.0) |
+| Skin: a pimple or mark, dark circles, wrinkles (neck, eyes, forehead) | `skin.py` only: never LaMa or a generator on skin |
 
 With a `lite` install, large areas are LaMa only: the fill is plausible but smooth. Say so
 before starting, and offer the full install if the result matters.
@@ -114,6 +115,13 @@ original there, and never modify the original file.
      Per seed on a recent Apple Silicon Mac or a mid-range Nvidia GPU: ~30 s (FLUX.2), ~1 min
      (SDXL); run 3 to 6 seeds: from one seed to the next the result goes from clean to unusable. Without a GPU, FLUX.2 is unusable (over 10 min) and SDXL very slow.
      `sdxl_fill.py` still works: it is `generate.py --model sdxl`.
+   - Skin: `skin.py <photo> skin.json <folder> --strength 0.5 0.7` with `spots` (ellipses
+     ~1.5x the visible spot), `tone` (dark circles: a polygon under each eye, a `ref` box of
+     cheek just below it), `lines` (wrinkles: a polygon over them) and `protect` (necklace chains,
+     pendants, earrings, lashes, glasses: polylines or polygons). Look at `skin_preview.jpg`,
+     then `skin_compare.jpg`. Keep it light: 0.5-0.7 for lines, ~0.6 for dark circles; at 1.0
+     the skin looks brushed or the eye flat. Draw the tone polygon over the whole dark crescent,
+     outer corner included, or a dark edge stays. The person must still look like themselves.
 5. **Compare**: a contact sheet of the original + variants (crop of the area), then 100% close-ups
    of the edges next to protected people. Let the user choose; offer 2-3 versions when it is a
    matter of taste.
@@ -151,6 +159,11 @@ original there, and never modify the original file.
     neighbour's shadow came with it.
   Fill a removed shadow on plain ground with LaMa: FLUX.2 redrew the cyclist's shadow as paler
   bands of the same shape, and painted the wall behind a car a shade off, in the car's outline.
+- **Skin is not a background**: LaMa copies the redness or shadow next to a spot into it (a
+  pimple on the nose barely changed; a dark circle came back darker, copied from the shadowed
+  side of the face), and a plain blur makes plastic skin. Use `skin.py`: it changes colour and
+  shading only and keeps the grain. Wrinkles are the size of the grain, so only its
+  across-the-lines smoothing removes them without flattening the neck or the chin's shadow.
 - **A print or lettering leaves its outline** with a tight mask: dilate it by 25 px or more.
   SAM 3 finds lettering with "words", not with "text".
 - **FLUX.2 copies its init**: it sees the init as a reference, so a smudge or blob left by LaMa

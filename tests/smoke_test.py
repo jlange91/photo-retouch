@@ -1,4 +1,4 @@
-"""End-to-end smoke test on synthetic images: grid, SAM, LaMa, finalize (+ SDXL, SAM 3 on demand).
+"""End-to-end smoke test on synthetic images: grid, SAM, LaMa, skin, finalize (+ SDXL, SAM 3 on demand).
 
 usage: python tests/smoke_test.py [--home DIR] [--sdxl] [--flux] [--sam3]
 
@@ -71,6 +71,37 @@ if what == "make":
     json.dump({"target": {"box": [560, 310, 840, 590], "pos": [[700, 450]]}, "dilate": 15, "close": 0},
               open(f"{d}/spec.json", "w"))
     json.dump({"target": {"text": "red circle"}, "dilate": 15, "close": 0}, open(f"{d}/spec3.json", "w"))
+elif what == "skinmake":
+    H, W = 400, 600
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    shade = 25 * np.cos((xx - 300) / 300 * np.pi / 2)                  # volume: must survive
+    skin = np.dstack([150 + shade, 170 + shade, 215 + shade]) + np.random.default_rng(0).normal(0, 3, (H, W, 3))
+    cv2.imwrite(f"{d}/skin_clean.png", np.clip(skin, 0, 255).astype(np.uint8))
+    img = skin.copy()
+    img[np.hypot(xx - 100, yy - 100) < 7] += (-25, -45, 20)            # red spot
+    dark = (np.abs(xx - 300) < 50) & (np.abs(yy - 100) < 20)
+    img[dark] -= (0, 25, 35)                                              # dark patch, purplish
+    band = (xx > 400) & (xx < 560) & (yy > 220) & (yy < 360)
+    img[band] -= (12 * (1 + np.sin(yy[band] * 2 * np.pi / 6)))[:, None]  # horizontal lines, 6 px apart
+    img[(np.abs(xx - 480) < 1) & band] -= 60                             # a thin vertical chain
+    cv2.imwrite(f"{d}/skin.png", np.clip(img, 0, 255).astype(np.uint8))
+    json.dump({"spots": [{"ellipse": [100, 100, 11, 11]}],
+               "tone": [{"polygon": [[245, 75], [355, 75], [355, 125], [245, 125]], "ref": [250, 150, 350, 190]}],
+               "lines": [{"polygon": [[395, 215], [565, 215], [565, 365], [395, 365]]}],
+               "protect": [{"polyline": [[480, 210], [480, 370]]}]}, open(f"{d}/skin.json", "w"))
+elif what == "skincheck":
+    c = cv2.imread(f"{d}/skin_clean.png").astype(np.float32); o = cv2.imread(f"{d}/skin.png").astype(np.float32)
+    r = cv2.imread(f"{d}/skin_70.png").astype(np.float32)
+    def err(a, ys, xs): return float(np.abs(cv2.GaussianBlur(a, (0, 0), 2) - cv2.GaussianBlur(c, (0, 0), 2))[ys, xs].mean())
+    spot, patch = (slice(93, 108), slice(93, 108)), (slice(85, 116), slice(260, 341))
+    lines = (slice(240, 340), slice(420, 470))
+    def ripple(a): return float(a[lines].mean(2).mean(1).std())
+    print(json.dumps({"spot": [err(o, *spot), err(r, *spot)], "patch": [err(o, *patch), err(r, *patch)],
+                      "lines": [ripple(o), ripple(r)],
+                      "chain": [float(o[240:340, 478:483].mean() - o[240:340, 470:475].mean()),
+                                float(r[240:340, 478:483].mean() - r[240:340, 470:475].mean())],
+                      "volume": float(np.abs(r[200:212, 5:595].mean((0, 2)) - o[200:212, 5:595].mean((0, 2))).max()),
+                      "outside": float(np.abs(r - o)[380:, :].max())}))
 elif what == "mask":
     m = cv2.imread(f"{d}/mask.png", 0) > 0
     gt = np.zeros_like(m); cv2.circle(gt.view(np.uint8), (700, 450), 120, 1, -1); gt = gt.astype(bool)
@@ -100,7 +131,7 @@ with tempfile.TemporaryDirectory() as d:
     probe.write_text(PROBE)
 
     def p(what):
-        return json.loads(run(probe, d, what).splitlines()[-1]) if what != "make" else run(probe, d, what)
+        return json.loads(run(probe, d, what).splitlines()[-1]) if not what.endswith("make") else run(probe, d, what)
 
     p("make")
     chk = subprocess.run([sys.executable, str(ROOT / "install.py"), "--check", "--home", str(home)],
@@ -127,6 +158,16 @@ with tempfile.TemporaryDirectory() as d:
     run(SCRIPTS / "lama.py", f"{d}/photo.png", f"{d}/mask.png", d, 0.5)
     r = p("lama")
     check("LaMa erases the object", r["err_in_hole"] < 25, f"(mean error vs clean background {r['err_in_hole']:.1f}/255)")
+
+    p("skinmake")
+    run(SCRIPTS / "skin.py", f"{d}/skin.png", f"{d}/skin.json", d, "--strength", 0.7)
+    r = p("skincheck")
+    check("skin: spot healed", r["spot"][1] < 0.3 * r["spot"][0], f"(error {r['spot'][0]:.1f} -> {r['spot'][1]:.1f})")
+    check("skin: dark patch lightened", r["patch"][1] < 0.6 * r["patch"][0], f"(error {r['patch'][0]:.1f} -> {r['patch'][1]:.1f})")
+    check("skin: lines softened", r["lines"][1] < 0.6 * r["lines"][0], f"(ripple {r['lines'][0]:.1f} -> {r['lines'][1]:.1f})")
+    check("skin: protected chain kept", abs(r["chain"][1]) > 0.8 * abs(r["chain"][0]), f"(contrast {r['chain'][0]:.0f} -> {r['chain'][1]:.0f})")
+    check("skin: volume and the rest untouched", r["volume"] < 1.5 and r["outside"] == 0,
+          f"(volume shift {r['volume']:.2f}, max change outside {r['outside']:.0f})")
 
     out = run(SCRIPTS / "finalize.py", f"{d}/photo16.tif", f"{d}/lama_s2.png", f"{d}/f16")
     r = p("final16")
