@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import MODELS  # noqa: E402
+from common import MODELS, imread_or_exit  # noqa: E402
 
 CKPT = MODELS / "torch" / "hub" / "checkpoints" / "big-lama.pt"
 if not CKPT.exists():
@@ -58,10 +58,9 @@ ap.add_argument("--feather", type=float, default=6)
 ap.add_argument("--region", action="append", default=[])
 a = ap.parse_args()
 
-bgr = cv2.imread(a.image, cv2.IMREAD_COLOR)
-mask = cv2.imread(a.mask, cv2.IMREAD_GRAYSCALE)
-if bgr is None or mask is None:
-    raise SystemExit("cannot read image or mask")
+USAGE = "lama.py <image> <mask.png> <out_dir> <scale> [<scale> ...]"
+bgr = imread_or_exit(a.image, cv2.IMREAD_COLOR, "image", USAGE)
+mask = imread_or_exit(a.mask, cv2.IMREAD_GRAYSCALE, "mask", USAGE)
 H, W = mask.shape
 protect = cv2.imread(a.protect, cv2.IMREAD_GRAYSCALE) if a.protect else np.zeros((H, W), np.uint8)
 if a.keep_green:

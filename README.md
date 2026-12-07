@@ -132,7 +132,10 @@ small models, judging the variants does not. On an Apple M5 with 24 GB, Qwen3-VL
 (Ollama, Q4) located the targets of the example photos about as well as Claude (box overlap
 0.96-0.97 with the SAM 3 mask) and chose the right tool, each answer in seconds, but picked a
 defective variant when asked to compare them; the "thinking" variant often ran out of context
-without answering. With a local model, check the mask and choose the variant yourself.
+without answering. Left to drive the whole skill (Claude Code pointed at Ollama, 2 tries each),
+Gemma 4 12B removed the sailboat cleanly once, but the small models never looked at the mask:
+one run erased the man's cap instead, one deleted the photo, one tried to overwrite it. With a
+local model, work on a copy, check the mask and choose the variant yourself.
 
 **2. Install the models.** The agent offers to do it the first time you ask for a retouch (it asks
 before downloading anything). To do it yourself, from the skill folder:

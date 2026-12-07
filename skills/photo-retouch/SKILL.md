@@ -5,6 +5,37 @@ description: Photo retouching with AI models that run locally (the photo is neve
 
 # Local photo retouching (SAM + LaMa + FLUX.2 / SDXL)
 
+**You do the retouch yourself.** Loading this skill runs nothing: it is the procedure you carry
+out with your shell and file tools, one command after another, until the final file exists.
+Never end your turn after loading the skill or announcing a plan: run the next command.
+
+`SKILL_DIR` below is the directory that contains this file (`install.py`, `scripts/`). Always
+call the scripts by their absolute path under `SKILL_DIR`, never relative to the photo's folder.
+`PY` is the environment's Python: `~/.cache/photo-retouch/env/bin/python` (or
+`<PHOTO_RETOUCH_HOME>/env/bin/python`; Windows: `env\Scripts\python.exe`).
+
+To remove an object or a person, follow this quick path. The "Workflow" section further down is
+for the other cases (clothing, skin, a busy scene) and for when a step here goes wrong.
+
+1. `python3 SKILL_DIR/install.py --check`: what is installed.
+2. `mkdir -p <photo folder>/retouch-<name>` (a folder: create it with `mkdir`, not by writing
+   a file), and work there; never modify, move or delete the original. The photo is where the
+   user said, usually the current directory (`pwd`), never in `SKILL_DIR`.
+3. Write `spec.json` with `{"target": [{"text": "the sailboat"}]}` (SAM 3 reads English only,
+   whatever the user's language; add
+   `{"text": "shadow", "touching": true}` for a person or an object on the ground), then
+   `PY -I SKILL_DIR/scripts/segment.py <photo> spec.json <work folder>`.
+4. Open `<work folder>/mask_preview.jpg` and look at it before going on: the object, and its
+   shadow, must be red, and nothing else. If you cannot view images, show it to the user.
+5. `PY -I SKILL_DIR/scripts/lama.py <photo> <work folder>/mask.png <work folder> 0.333`.
+   On a plain background (sky, sea, sand, a plain wall) this is the result: go to step 6, do
+   not run `generate.py`. Only a busy background (crowd, foliage, facade) needs a generator:
+   see "Choose the models".
+6. `PY -I SKILL_DIR/scripts/finalize.py <photo> <work folder>/lama_s3.png <work folder>/<name>-retouched`
+7. Look at the result, then tell the user where `<name>-retouched.png` and `-sRGB.jpg` are.
+
+If a command fails, read the error and change the command: do not run the same one again.
+
 Every retouching model runs on the user's computer, and the scripts send nothing over the
 network. But every image you look at (grid, mask preview, init, contact sheet, close-ups) is
 sent to the provider of your model (Anthropic, OpenAI, Google...) as part of the conversation,
@@ -26,8 +57,11 @@ Ollama): use its native box output (Qwen-VL: `bbox_2d`, 0-1000 relative to the i
 to pixels) instead of reading `grid.py`, prefer SAM 3 text entries for the mask, and never pick
 the variant yourself: show the contact sheet and let the user choose. Small models locate well
 but do not see generation defects (a second buckle, a lighter band) and tend to report the
-defects you were told to look for on every variant. Use an instruct model, not a "thinking"
-one: those can spend their whole context on one decision without answering.
+defects you were told to look for on every variant. In end-to-end tests they also skipped the
+mask check and erased the wrong thing, or deleted the photo: show the user `mask_preview.jpg`
+and wait for their go-ahead before filling, and never run `rm` or write over an image. Use an
+instruct model, not a "thinking" one: those can spend their whole context on one decision
+without answering.
 
 ## Setup (first use)
 
